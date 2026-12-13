@@ -99,6 +99,7 @@ const DEFAULT_FALLBACK_PORTFOLIO = {
     email: "mir.sajid.cse@example.edu",
     github: "https://github.com/miros-scarface-lab",
     linkedin: "https://linkedin.com",
+    telegram: "https://t.me/Mystic_Miros",
     leetcode: "https://leetcode.com",
     codeforces: "https://codeforces.com",
     resumeUrl: "#",
@@ -1048,6 +1049,7 @@ function renderPortfolio() {
     if (prof.github) links.push(`<a href="${prof.github}" target="_blank" rel="noopener" class="social-pill">🐙 GitHub</a>`);
     if (prof.leetcode) links.push(`<a href="${prof.leetcode}" target="_blank" rel="noopener" class="social-pill">⚡ LeetCode</a>`);
     if (prof.linkedin) links.push(`<a href="${prof.linkedin}" target="_blank" rel="noopener" class="social-pill">💼 LinkedIn</a>`);
+    if (prof.telegram) links.push(`<a href="${prof.telegram}" target="_blank" rel="noopener" class="social-pill">✈ Telegram</a>`);
     if (prof.codeforces) links.push(`<a href="${prof.codeforces}" target="_blank" rel="noopener" class="social-pill">🏆 Codeforces</a>`);
     if (prof.email) links.push(`<a href="mailto:${prof.email}" class="social-pill">✉ Email</a>`);
     socialContainer.innerHTML = links.join('');
