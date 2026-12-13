@@ -126,6 +126,20 @@ const DEFAULT_FALLBACK_PORTFOLIO = {
       featured: true
     },
     {
+      id: "proj-prstu-cover-page",
+      title: "PRSTU Cover Page Builder",
+      category: "Web & Algorithms",
+      tagline: "Build and export PRSTU course cover pages with a live A4 preview",
+      description: "A browser-based cover page generator for Pirojpur Science and Technology University. Enter department, document, course, student, and instructor details, preview the A4 layout live, add multiple instructors, and export the finished cover page as a PDF.",
+      image: "assets/images/project-devdesk.jpg",
+      techStack: ["JavaScript", "A4 Preview", "PDF Export", "Client-Side"],
+      github: "",
+      demo: "https://prstucoverpage.netlify.app/",
+      year: "2026",
+      badge: "Live A4 Preview",
+      featured: true
+    },
+    {
       id: "proj-1",
       title: "VintageOS: 32-Bit Microkernel & Shell",
       category: "Systems & OS",
