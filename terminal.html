@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="index, follow">
+  <meta name="author" content="Mir A K Sajid">
+  <meta name="description" content="Dedicated Linux POSIX Terminal & Shell Scripting Workstation. Run Bash scripts, POSIX pipelines, text filters, Python REPL, and Node.js in an authentic in-browser VM.">
+  <title>Linux Shell Workstation &amp; POSIX Engine | Mir A K Sajid</title>
+
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="assets/images/avatar-pixel.png">
+
+  <style>
+    /* ==========================================================================
+       1. CSS Reset & Variables
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-dark: #020617;
+      --bg-card: rgba(15, 23, 42, 0.85);
+      --bg-chassis: #050a18;
+      --bg-term: #030712;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-accent: rgba(0, 240, 255, 0.35);
+      --primary: #00f0ff;
+      --primary-dim: rgba(0, 240, 255, 0.12);
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --purple: #a855f7;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-display: 'Outfit', sans-serif;
+      --term-font-size: 14px;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(ellipse at 50% 0%, rgba(0, 240, 255, 0.08) 0%, transparent 60%),
+        radial-gradient(circle at 100% 100%, rgba(168, 85, 247, 0.05) 0%, transparent 50%),
+        linear-gradient(rgba(2, 6, 23, 0.94), rgba(2, 6, 23, 0.98));
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(2, 6, 23, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--primary);
+    }
+
+    /* ==========================================================================
+       2. Standalone Workstation Header
+       ========================================================================== */
+    .ws-header {
+      background: rgba(4, 8, 20, 0.9);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0.75rem 1.25rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .ws-brand-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .ws-logo-icon {
+      font-size: 1.75rem;
+      line-height: 1;
+      filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.4));
+    }
+
+    .ws-brand-meta {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ws-brand-title {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .ws-brand-title span.distro-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: rgba(0, 240, 255, 0.12);
+      color: var(--primary);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      padding: 0.1rem 0.45rem;
+      border-radius: 4px;
+      letter-spacing: 0;
+    }
+
+    .ws-brand-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .ws-telemetry-strip {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .ws-telemetry-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(15, 23, 42, 0.6);
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+      animation: pulse-dot 2s infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .ws-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .ws-action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      padding: 0.4rem 0.75rem;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      user-select: none;
+    }
+
+    .ws-action-btn:hover {
+      background: rgba(0, 240, 255, 0.12);
+      border-color: var(--primary);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .ws-action-btn.btn-primary {
+      background: rgba(0, 240, 255, 0.15);
+      border-color: var(--border-accent);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .ws-action-btn.btn-primary:hover {
+      background: var(--primary);
+      color: #020617;
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
+    }
+
+    .ws-action-btn.btn-exit {
+      background: rgba(239, 68, 68, 0.1);
+      border-color: rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+    }
+    .ws-action-btn.btn-exit:hover {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+
+    /* ==========================================================================
+       3. Main Layout & Viewport
+       ========================================================================== */
+    .ws-main {
+      flex: 1;
+      padding: 1rem 1.25rem 2rem 1.25rem;
+      max-width: 1500px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    /* Quick Routines Shelf */
+    .ws-quick-shelf {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .ws-quick-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .ws-quick-label {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .ws-quick-groups {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      overflow-x: auto;
+      padding-bottom: 0.25rem;
+      scrollbar-width: thin;
+    }
+
+    .term-pill-btn {
+      background: rgba(2, 6, 23, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .term-pill-btn:hover {
+      background: rgba(0, 240, 255, 0.15);
+      border-color: var(--primary);
+      color: #ffffff;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .term-pill-btn.pill-script {
+      border-color: rgba(16, 185, 129, 0.3);
+      color: #a7f3d0;
+    }
+    .term-pill-btn.pill-script:hover {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--success);
+      color: #ffffff;
+    }
+
+    .term-pill-btn.pill-runtime {
+      border-color: rgba(168, 85, 247, 0.3);
+      color: #e9d5ff;
+    }
+    .term-pill-btn.pill-runtime:hover {
+      background: rgba(168, 85, 247, 0.2);
+      border-color: var(--purple);
+      color: #ffffff;
+    }
+
+    /* ==========================================================================
+       4. Terminal Chassis & Screen
+       ========================================================================== */
+    .terminal-chassis {
+      background: var(--bg-chassis);
+      border: 1px solid var(--border-accent);
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 25px rgba(0, 240, 255, 0.1);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 520px;
+    }
+
+    .terminal-chassis.is-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      border-radius: 0;
+      border: none;
+      min-height: 100vh;
+      width: 100vw;
+    }
+
+    .terminal-titlebar {
+      background: #02040b;
+      padding: 0.65rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    .window-controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .window-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      cursor: pointer;
+      opacity: 0.85;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+    .window-dot:hover {
+      transform: scale(1.15);
+      opacity: 1;
+    }
+    .window-dot.dot-red { background: #ef4444; }
+    .window-dot.dot-yellow { background: #f59e0b; }
+    .window-dot.dot-green { background: #10b981; }
+
+    .terminal-title {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .terminal-title .host {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .terminal-title .path {
+      color: var(--purple);
+    }
+
+    .terminal-screen {
+      background-color: var(--bg-term);
+      background-image: 
+        radial-gradient(rgba(0, 240, 255, 0.015) 1px, transparent 1px),
+        linear-gradient(rgba(3, 7, 18, 0.97), rgba(3, 7, 18, 0.99));
+      background-size: 16px 16px, 100% 100%;
+      flex: 1;
+      padding: 1.25rem 1.25rem 2rem 1.25rem;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: var(--term-font-size);
+      line-height: 1.55;
+      color: #f1f5f9;
+      cursor: text;
+      position: relative;
+    }
+
+    .terminal-output {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .term-line {
+      min-height: 1.3em;
+    }
+
+    .terminal-input-row {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      margin-top: 0.65rem;
+      position: relative;
+    }
+
+    .term-prompt {
+      color: var(--success);
+      font-weight: 700;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .terminal-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #f8fafc;
+      font-family: var(--font-mono);
+      font-size: inherit;
+      caret-color: var(--primary);
+      padding: 0;
+      margin: 0;
+    }
+
+    /* Visual terminal highlights */
+    .term-green { color: #10b981; }
+    .term-cyan { color: #00f0ff; }
+    .term-yellow { color: #fbbf24; }
+    .term-red { color: #f87171; }
+    .term-purple { color: #c084fc; }
+    .term-blue { color: #60a5fa; }
+    .term-dim { color: #64748b; }
+    .term-bold { font-weight: 700; }
+
+    /* ==========================================================================
+       5. Scripting Manual Modal Dialog
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .modal-backdrop.is-active {
+      display: flex;
+    }
+
+    .modal-dialog {
+      background: #090e1d;
+      border: 1px solid var(--border-accent);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 900px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.9), 0 0 30px rgba(0, 240, 255, 0.15);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(4, 8, 20, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .modal-close-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      color: #94a3b8;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: all 0.2s ease;
+    }
+    .modal-close-btn:hover {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+
+    .modal-tabs {
+      display: flex;
+      background: rgba(2, 4, 12, 0.9);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0 1rem;
+      overflow-x: auto;
+      gap: 0.25rem;
+    }
+
+    .modal-tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 0.75rem 1rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .modal-tab-btn:hover {
+      color: var(--text-main);
+    }
+    .modal-tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .modal-body {
+      padding: 1.5rem;
+      overflow-y: auto;
+      flex: 1;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      color: #cbd5e1;
+    }
+
+    .tab-content {
+      display: none;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+    .tab-content.active {
+      display: flex;
+    }
+
+    .guide-card {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+    }
+
+    .guide-card h4 {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      color: var(--primary);
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .code-block {
+      background: #020617;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      padding: 0.75rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      white-space: pre-wrap;
+      margin: 0.5rem 0;
+      line-height: 1.5;
+    }
+
+    .run-sample-btn {
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid var(--primary);
+      color: var(--primary);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 0.3rem 0.65rem;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-top: 0.4rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: all 0.2s ease;
+    }
+    .run-sample-btn:hover {
+      background: var(--primary);
+      color: #020617;
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       6. Responsive Media Queries
+       ========================================================================== */
+    @media (max-width: 900px) {
+      .ws-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+      }
+      .ws-telemetry-strip {
+        display: none;
+      }
+      .ws-header-actions {
+        width: 100%;
+        justify-content: flex-start;
+      }
+      .terminal-chassis {
+        min-height: 440px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Workstation Navigation Header -->
+  <header class="ws-header">
+    <a href="index.html" class="ws-brand-wrapper" title="Return to Portfolio">
+      <span class="ws-logo-icon">🐧</span>
+      <div class="ws-brand-meta">
+        <div class="ws-brand-title">
+          SCARFACE LAB <span class="distro-tag">ARCH 6.12.4</span>
+        </div>
+        <div class="ws-brand-sub">POSIX Shell Scripting Workstation &amp; Linux VM</div>
+      </div>
+    </a>
+
+    <div class="ws-telemetry-strip">
+      <div class="ws-telemetry-badge">
+        <span class="live-dot"></span> TTY: /dev/pts/0
+      </div>
+      <div class="ws-telemetry-badge">
+        SHELL: GNU bash 5.2
+      </div>
+      <div class="ws-telemetry-badge">
+        VFS: Persistent LocalStorage
+      </div>
+    </div>
+
+    <div class="ws-header-actions">
+      <button type="button" class="ws-action-btn btn-primary" id="btnOpenManual" title="Open Shell Scripting Manual">
+        <span>📖</span> Manual
+      </button>
+      <button type="button" class="ws-action-btn" id="btnFontDec" title="Decrease Terminal Font Size">A-</button>
+      <button type="button" class="ws-action-btn" id="btnFontInc" title="Increase Terminal Font Size">A+</button>
+      <button type="button" class="ws-action-btn" id="btnFullscreen" title="Toggle Fullscreen Mode">
+        <span>⛶</span> Fullscreen
+      </button>
+      <button type="button" class="ws-action-btn" id="btnClearTerm" title="Clear Screen Buffer">
+        <span>🗑</span> Clear
+      </button>
+      <button type="button" class="ws-action-btn" id="btnResetVfs" title="Reset Virtual Filesystem to Defaults">
+        <span>↺</span> Reset Disk
+      </button>
+      <a href="index.html" class="ws-action-btn btn-exit" title="Exit to Portfolio Homepage">
+        <span>←</span> Exit to Portfolio
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Workstation Viewport -->
+  <main class="ws-main">
+
+    <!-- Quick Scripting Toolbar -->
+    <div class="ws-quick-shelf">
+      <div class="ws-quick-header">
+        <div class="ws-quick-label">
+          <span>⚡</span> Quick Shell Routines &amp; Script Executions:
+        </div>
+        <div style="font-size:0.72rem; color:#64748b; font-family:var(--font-mono);">
+          Click any routine to execute immediately in shell
+        </div>
+      </div>
+      <div class="ws-quick-groups">
+        <!-- Preloaded Shell Scripts -->
+        <button type="button" class="term-pill-btn pill-script" data-cmd="bash scripts/hello.sh 'Mir Sajid'">▶ hello.sh</button>
+        <button type="button" class="term-pill-btn pill-script" data-cmd="bash scripts/loop_demo.sh">▶ loop_demo.sh</button>
+        <button type="button" class="term-pill-btn pill-script" data-cmd="bash scripts/sys_monitor.sh">▶ sys_monitor.sh</button>
+        <button type="button" class="term-pill-btn pill-script" data-cmd="bash scripts/calc.sh 15 25">▶ calc.sh (15 + 25)</button>
+        <button type="button" class="term-pill-btn pill-script" data-cmd="bash scripts/text_pipeline.sh">▶ text_pipeline.sh</button>
+        <!-- Language Runtimes -->
+        <button type="button" class="term-pill-btn pill-runtime" data-cmd="python3 src/main.py">▶ python3 main.py</button>
+        <button type="button" class="term-pill-btn pill-runtime" data-cmd="node src/server.js">▶ node server.js</button>
+        <button type="button" class="term-pill-btn pill-runtime" data-cmd="python3">python3 REPL</button>
+        <button type="button" class="term-pill-btn pill-runtime" data-cmd="node">node REPL</button>
+        <!-- Common POSIX Tools -->
+        <button type="button" class="term-pill-btn" data-cmd="ls -la">ls -la</button>
+        <button type="button" class="term-pill-btn" data-cmd="cat /etc/os-release">cat os-release</button>
+        <button type="button" class="term-pill-btn" data-cmd="cat data/users.csv">cat users.csv</button>
+        <button type="button" class="term-pill-btn" data-cmd="neofetch">neofetch</button>
+        <button type="button" class="term-pill-btn" data-cmd="cmatrix">cmatrix</button>
+        <button type="button" class="term-pill-btn" data-cmd="nano scripts/hello.sh">nano</button>
+        <button type="button" class="term-pill-btn" data-cmd="help">help</button>
+      </div>
+    </div>
+
+    <!-- Terminal Chassis -->
+    <div class="terminal-chassis" id="terminalChassis">
+      
+      <!-- Titlebar with Window Controls -->
+      <div class="terminal-titlebar">
+        <div class="window-controls">
+          <span class="window-dot dot-red" id="dotClose" title="Clear Screen"></span>
+          <span class="window-dot dot-yellow" id="dotMin" title="Reset Font Size"></span>
+          <span class="window-dot dot-green" id="dotMax" title="Toggle Fullscreen"></span>
+        </div>
+        <div class="terminal-title">
+          <span class="host">user@scarface-lab</span>:<span class="path">~</span> (GNU bash 5.2 — x86_64 VFS)
+        </div>
+        <div style="font-family: var(--font-mono); font-size: 0.72rem; color: #10b981;">
+          ● ONLINE
+        </div>
+      </div>
+
+      <!-- Terminal Screen Area -->
+      <div class="terminal-screen" id="terminalScreen">
+        <div class="terminal-output" id="terminalOutput">
+          <!-- Populated dynamically by LinuxTerminalVM -->
+        </div>
+
+        <!-- Terminal Input Line -->
+        <div class="terminal-input-row">
+          <span class="term-prompt">user@scarface-lab:~$</span>
+          <input type="text" class="terminal-input" id="terminalInput" autocomplete="off" spellcheck="false" autofocus placeholder="type a command, e.g. 'help', 'bash scripts/hello.sh', 'ls -la'...">
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Scripting Manual & Reference Modal -->
+  <div class="modal-backdrop" id="scriptManualModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span>📖</span> Shell Scripting &amp; POSIX Reference Manual
+        </div>
+        <button type="button" class="modal-close-btn" id="modalCloseBtn" aria-label="Close Manual">✕</button>
+      </div>
+
+      <div class="modal-tabs">
+        <button type="button" class="modal-tab-btn active" data-tab="tab-basics">1. Variables &amp; Arithmetic</button>
+        <button type="button" class="modal-tab-btn" data-tab="tab-control">2. Loops &amp; Logic</button>
+        <button type="button" class="modal-tab-btn" data-tab="tab-pipelines">3. Pipes &amp; Redirections</button>
+        <button type="button" class="modal-tab-btn" data-tab="tab-scripts">4. Built-in Lab Scripts</button>
+        <button type="button" class="modal-tab-btn" data-tab="tab-commands">5. POSIX Command Index</button>
+      </div>
+
+      <div class="modal-body">
+        
+        <!-- Tab 1: Variables & Arithmetic -->
+        <div class="tab-content active" id="tab-basics">
+          <div class="guide-card">
+            <h4>Variables &amp; Environment Expansion</h4>
+            <p>Assign variables without spaces around the equal sign. Access values using <code>$VAR</code> or <code>${VAR}</code>.</p>
+            <div class="code-block">NAME="Scarface"
+ROLE="Systems Architect"
+echo "Active user: $NAME ($ROLE)"
+echo "Current home directory: $HOME"
+echo "Process exit status: $?"</div>
+            <button type="button" class="run-sample-btn" data-manual-cmd="NAME='Scarface'; echo 'Active User: '$NAME">▶ Try in Terminal</button>
+          </div>
+
+          <div class="guide-card">
+            <h4>Arithmetic Expansion <code>$(( ... ))</code></h4>
+            <p>Perform integer arithmetic calculations directly in the shell using standard operators (<code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>%</code>).</p>
+            <div class="code-block">A=45
+B=55
+SUM=$(( A + B ))
+PRODUCT=$(( A * B ))
+echo "Sum: $SUM | Product: $PRODUCT"</div>
+            <button type="button" class="run-sample-btn" data-manual-cmd="A=45; B=55; echo 'Result:' $(( A + B ))">▶ Try in Terminal</button>
+          </div>
+
+          <div class="guide-card">
+            <h4>Positional Parameters &amp; Arguments</h4>
+            <p>When executing scripts (e.g. <code>bash script.sh alpha beta</code>), arguments are mapped to positional variables:</p>
+            <ul style="padding-left: 1.25rem; margin-top: 0.5rem; font-family: var(--font-mono); font-size: 0.82rem;">
+              <li><code>$0</code>: Script file name</li>
+              <li><code>$1, $2, ... $9</code>: Positional arguments</li>
+              <li><code>$#</code>: Total count of arguments</li>
+              <li><code>$@</code>: All arguments combined</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Tab 2: Loops & Logic -->
+        <div class="tab-content" id="tab-control">
+          <div class="guide-card">
+            <h4>For Loops</h4>
+            <p>Iterate over items, lists, or sequences effortlessly:</p>
+            <div class="code-block">for server in alpha beta gamma delta; do
+  echo "Pinging cluster node: $server.scarface.local"
+done</div>
+            <button type="button" class="run-sample-btn" data-manual-cmd="for s in alpha beta gamma; do echo 'Node: '$s; done">▶ Try in Terminal</button>
+          </div>
+
+          <div class="guide-card">
+            <h4>Conditional Branches (If / Elif / Else)</h4>
+            <p>Evaluate file status or string equality using the standard test operator <code>[ ... ]</code>:</p>
+            <div class="code-block">TARGET="/etc/os-release"
+if [ -f "$TARGET" ]; then
+  echo "Found OS release definition file."
+else
+  echo "Missing configuration file!"
+fi</div>
+            <button type="button" class="run-sample-btn" data-manual-cmd="if [ -f /etc/os-release ]; then echo 'Verified: OS File Exists'; fi">▶ Try in Terminal</button>
+          </div>
+
+          <div class="guide-card">
+            <h4>Command Chaining (<code>&amp;&amp;</code>, <code>||</code>, <code>;</code>)</h4>
+            <div class="code-block">mkdir -p /tmp/build &amp;&amp; echo "Directory created" || echo "Failed"
+echo "Step 1"; echo "Step 2"; echo "Step 3"</div>
+            <button type="button" class="run-sample-btn" data-manual-cmd="echo 'Step 1' &amp;&amp; echo 'Step 2' &amp;&amp; echo 'Done!'">▶ Try in Terminal</button>
+          </div>
+        </div>
+
+        <!-- Tab 3: Pipes & Redirections -->
+        <div class="tab-content" id="tab-pipelines">
+          <div class="guide-card">
+            <h4>POSIX Pipelines (<code>|</code>)</h4>
+            <p>Chain standard output (<code>stdout</code>) of one tool into standard input (<code>stdin</code>) of the next:</p>
+            <div class="code-block"># Filter Active users from CSV, extract usernames, sort alphabetically
+cat data/users.csv | grep "Active" | cut -d',' -f2 | sort</div>
+            <button type="button" class="run-sample-btn" data-manual-cmd="cat data/users.csv | grep 'Active' | cut -d',' -f2 | sort">▶ Try in Terminal</button>
+          </div>
+
+          <div class="guide-card">
+            <h4>File Redirections (<code>&gt;</code> and <code>&gt;&gt;</code>)</h4>
+            <p>Direct program output into files on the virtual filesystem:</p>
+            <div class="code-block"># Overwrite destination file
+echo "Session Started at $(date)" &gt; /tmp/session.log
+
+# Append to destination file
+echo "Check completed." &gt;&gt; /tmp/session.log
+
+# Verify contents
+cat /tmp/session.log</div>
+            <button type="button" class="run-sample-btn" data-manual-cmd="echo 'Audit Entry' &gt;&gt; /tmp/audit.log &amp;&amp; cat /tmp/audit.log">▶ Try in Terminal</button>
+          </div>
+        </div>
+
+        <!-- Tab 4: Preloaded Scripts -->
+        <div class="tab-content" id="tab-scripts">
+          <div class="guide-card">
+            <h4>1. <code>scripts/hello.sh</code></h4>
+            <p>Demonstrates positional arguments, variables, arithmetic expansion, and exit codes.</p>
+            <div class="code-block">bash scripts/hello.sh "Mir Sajid"</div>
+            <button type="button" class="run-sample-btn" data-manual-cmd="bash scripts/hello.sh 'Mir Sajid'">▶ Run hello.sh</button>
+          </div>
+
+          <div class="guide-card">
+            <h4>2. <code>scripts/loop_demo.sh</code></h4>
+            <p>Demonstrates multi-line for loops, countdown sequences, and variable accumulator sum.</p>
+            <div class="code-block">bash scripts/loop_demo.sh</div>
+            <button type="button" class="run-sample-btn" data-manual-cmd="bash scripts/loop_demo.sh">▶ Run loop_demo.sh</button>
+          </div>
+
+          <div class="guide-card">
+            <h4>3. <code>scripts/sys_monitor.sh</code></h4>
+            <p>Queries virtual kernel telemetry (<code>/proc/version</code>, <code>/proc/meminfo</code>, <code>/proc/uptime</code>) and reports memory utilization metrics.</p>
+            <div class="code-block">bash scripts/sys_monitor.sh</div>
+            <button type="button" class="run-sample-btn" data-manual-cmd="bash scripts/sys_monitor.sh">▶ Run sys_monitor.sh</button>
+          </div>
+
+          <div class="guide-card">
+            <h4>4. <code>scripts/calc.sh</code></h4>
+            <p>Full command-line arithmetic evaluator with positional arguments and conditional validation.</p>
+            <div class="code-block">bash scripts/calc.sh 120 45</div>
+            <button type="button" class="run-sample-btn" data-manual-cmd="bash scripts/calc.sh 120 45">▶ Run calc.sh (120 + 45)</button>
+          </div>
+
+          <div class="guide-card">
+            <h4>5. <code>scripts/text_pipeline.sh</code></h4>
+            <p>Demonstrates multi-stage POSIX pipelines with <code>grep</code>, <code>cut</code>, <code>sort</code>, and <code>wc</code> on simulated log files.</p>
+            <div class="code-block">bash scripts/text_pipeline.sh</div>
+            <button type="button" class="run-sample-btn" data-manual-cmd="bash scripts/text_pipeline.sh">▶ Run text_pipeline.sh</button>
+          </div>
+        </div>
+
+        <!-- Tab 5: Command Index -->
+        <div class="tab-content" id="tab-commands">
+          <div class="guide-card">
+            <h4>Available POSIX Commands</h4>
+            <table style="width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 0.8rem; margin-top: 0.5rem;">
+              <thead>
+                <tr style="border-bottom: 1px solid var(--border-accent); text-align: left; color: var(--primary);">
+                  <th style="padding: 0.4rem;">Command</th>
+                  <th style="padding: 0.4rem;">Category</th>
+                  <th style="padding: 0.4rem;">Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="border-bottom: 1px solid var(--border-subtle);"><td style="padding: 0.4rem; color:#38bdf8;">ls [-la]</td><td style="padding: 0.4rem;">Filesystem</td><td>List directory contents with details</td></tr>
+                <tr style="border-bottom: 1px solid var(--border-subtle);"><td style="padding: 0.4rem; color:#38bdf8;">cd, pwd</td><td style="padding: 0.4rem;">Filesystem</td><td>Change directory &amp; print working directory</td></tr>
+                <tr style="border-bottom: 1px solid var(--border-subtle);"><td style="padding: 0.4rem; color:#38bdf8;">cat, head, tail</td><td style="padding: 0.4rem;">Filesystem</td><td>View full file or top/bottom N lines</td></tr>
+                <tr style="border-bottom: 1px solid var(--border-subtle);"><td style="padding: 0.4rem; color:#38bdf8;">touch, mkdir, rm</td><td style="padding: 0.4rem;">Filesystem</td><td>Create files/folders or delete files</td></tr>
+                <tr style="border-bottom: 1px solid var(--border-subtle);"><td style="padding: 0.4rem; color:#38bdf8;">cp, mv</td><td style="padding: 0.4rem;">Filesystem</td><td>Copy or move/rename files and folders</td></tr>
+                <tr style="border-bottom: 1px solid var(--border-subtle);"><td style="padding: 0.4rem; color:#38bdf8;">grep, cut, sort, uniq</td><td style="padding: 0.4rem;">Text Utilities</td><td>Pattern search, field delimiter, sorting, dedup</td></tr>
+                <tr style="border-bottom: 1px solid var(--border-subtle);"><td style="padding: 0.4rem; color:#38bdf8;">tr, sed, awk</td><td style="padding: 0.4rem;">Text Utilities</td><td>Character translation, stream editor, field printer</td></tr>
+                <tr style="border-bottom: 1px solid var(--border-subtle);"><td style="padding: 0.4rem; color:#38bdf8;">wc, diff</td><td style="padding: 0.4rem;">Text Utilities</td><td>Word/line/byte count &amp; file comparison</td></tr>
+                <tr style="border-bottom: 1px solid var(--border-subtle);"><td style="padding: 0.4rem; color:#38bdf8;">base64, md5sum, sha256sum</td><td style="padding: 0.4rem;">Cryptography</td><td>Encoding &amp; cryptographic hashing</td></tr>
+                <tr style="border-bottom: 1px solid var(--border-subtle);"><td style="padding: 0.4rem; color:#38bdf8;">uname, hostname, whoami</td><td style="padding: 0.4rem;">System Telemetry</td><td>System kernel info, host, and active user</td></tr>
+                <tr style="border-bottom: 1px solid var(--border-subtle);"><td style="padding: 0.4rem; color:#38bdf8;">uptime, date, cal</td><td style="padding: 0.4rem;">System Telemetry</td><td>System uptime, current time, and calendar</td></tr>
+                <tr style="border-bottom: 1px solid var(--border-subtle);"><td style="padding: 0.4rem; color:#38bdf8;">free, df, ps, top</td><td style="padding: 0.4rem;">System Telemetry</td><td>RAM usage, disk space, and process list</td></tr>
+                <tr style="border-bottom: 1px solid var(--border-subtle);"><td style="padding: 0.4rem; color:#38bdf8;">env, export, echo</td><td style="padding: 0.4rem;">Shell Built-in</td><td>Environment variables and text printing</td></tr>
+                <tr style="border-bottom: 1px solid var(--border-subtle);"><td style="padding: 0.4rem; color:#38bdf8;">nano, vim</td><td style="padding: 0.4rem;">Editor</td><td>Full-screen text editor with Ctrl+O save, Ctrl+X exit</td></tr>
+                <tr style="border-bottom: 1px solid var(--border-subtle);"><td style="padding: 0.4rem; color:#38bdf8;">python3, node</td><td style="padding: 0.4rem;">Runtimes</td><td>Execute scripts or start interactive REPLs</td></tr>
+                <tr style="border-bottom: 1px solid var(--border-subtle);"><td style="padding: 0.4rem; color:#38bdf8;">neofetch, cmatrix</td><td style="padding: 0.4rem;">Utilities</td><td>Hardware telemetry banner &amp; digital rain</td></tr>
+                <tr><td style="padding: 0.4rem; color:#38bdf8;">clear, reset</td><td style="padding: 0.4rem;">Workstation</td><td>Clear screen or reset VFS disk to factory defaults</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Load Standalone Linux Terminal Engine -->
+  <script src="terminal-engine.js"></script>
+
+  <!-- Workstation Controller -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const input = document.getElementById('terminalInput');
+      const output = document.getElementById('terminalOutput');
+      const screen = document.getElementById('terminalScreen');
+      const prompt = document.querySelector('.term-prompt');
+      const chassis = document.getElementById('terminalChassis');
+
+      // Initialize Linux Virtual Machine
+      if (window.LinuxTerminalEngine && window.LinuxTerminalEngine.LinuxTerminalVM && input && output) {
+        window.activeTerminalVM = new window.LinuxTerminalEngine.LinuxTerminalVM({
+          inputEl: input,
+          outputEl: output,
+          promptEl: prompt,
+          screenEl: screen
+        });
+      }
+
+      // Auto-focus terminal on click anywhere inside screen
+      if (screen) {
+        screen.addEventListener('click', (e) => {
+          // If not selecting text, focus the input
+          if (window.getSelection && window.getSelection().toString().length > 0) return;
+          if (input && !document.querySelector('.nano-container')) {
+            input.focus();
+          }
+        });
+      }
+
+      // Quick routine buttons
+      document.querySelectorAll('.term-pill-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const cmd = btn.getAttribute('data-cmd');
+          if (cmd && window.activeTerminalVM) {
+            window.activeTerminalVM.executeInput(cmd);
+            if (input) input.focus();
+          }
+        });
+      });
+
+      // Clear Screen action
+      const btnClear = document.getElementById('btnClearTerm');
+      const dotClose = document.getElementById('dotClose');
+      const triggerClear = () => {
+        if (window.activeTerminalVM) {
+          window.activeTerminalVM.clearScreen();
+          if (input) input.focus();
+        }
+      };
+      if (btnClear) btnClear.addEventListener('click', triggerClear);
+      if (dotClose) dotClose.addEventListener('click', triggerClear);
+
+      // Reset Disk action
+      const btnResetVfs = document.getElementById('btnResetVfs');
+      if (btnResetVfs) {
+        btnResetVfs.addEventListener('click', () => {
+          if (confirm('Reset Virtual Filesystem to factory Linux defaults? Any created files in /tmp or custom edits will be restored.')) {
+            if (window.activeTerminalVM) {
+              window.activeTerminalVM.resetFS();
+              window.activeTerminalVM.clearScreen();
+              if (input) input.focus();
+            }
+          }
+        });
+      }
+
+      // Font Zooming (A- / A+)
+      let currentFontSize = parseInt(localStorage.getItem('term_font_size') || '14', 10);
+      const applyFontSize = (size) => {
+        currentFontSize = Math.min(Math.max(size, 11), 22);
+        document.documentElement.style.setProperty('--term-font-size', currentFontSize + 'px');
+        localStorage.setItem('term_font_size', currentFontSize.toString());
+      };
+      applyFontSize(currentFontSize);
+
+      const btnFontDec = document.getElementById('btnFontDec');
+      const btnFontInc = document.getElementById('btnFontInc');
+      const dotMin = document.getElementById('dotMin');
+
+      if (btnFontDec) btnFontDec.addEventListener('click', () => applyFontSize(currentFontSize - 1));
+      if (btnFontInc) btnFontInc.addEventListener('click', () => applyFontSize(currentFontSize + 1));
+      if (dotMin) dotMin.addEventListener('click', () => applyFontSize(14));
+
+      // Fullscreen toggle
+      const btnFullscreen = document.getElementById('btnFullscreen');
+      const dotMax = document.getElementById('dotMax');
+      const toggleFullscreen = () => {
+        if (!chassis) return;
+        if (!document.fullscreenElement) {
+          if (chassis.requestFullscreen) {
+            chassis.requestFullscreen().catch(() => chassis.classList.toggle('is-fullscreen'));
+          } else {
+            chassis.classList.toggle('is-fullscreen');
+          }
+        } else {
+          if (document.exitFullscreen) document.exitFullscreen();
+        }
+      };
+      if (btnFullscreen) btnFullscreen.addEventListener('click', toggleFullscreen);
+      if (dotMax) dotMax.addEventListener('click', toggleFullscreen);
+
+      document.addEventListener('fullscreenchange', () => {
+        if (chassis) {
+          if (document.fullscreenElement) {
+            chassis.classList.add('is-fullscreen');
+          } else {
+            chassis.classList.remove('is-fullscreen');
+          }
+        }
+      });
+
+      // Scripting Manual Modal Logic
+      const modal = document.getElementById('scriptManualModal');
+      const btnOpenManual = document.getElementById('btnOpenManual');
+      const modalCloseBtn = document.getElementById('modalCloseBtn');
+
+      const openModal = () => {
+        if (modal) modal.classList.add('is-active');
+      };
+      const closeModal = () => {
+        if (modal) modal.classList.remove('is-active');
+        if (input) input.focus();
+      };
+
+      if (btnOpenManual) btnOpenManual.addEventListener('click', openModal);
+      if (modalCloseBtn) modalCloseBtn.addEventListener('click', closeModal);
+      if (modal) {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeModal();
+        });
+      }
+
+      // Modal Tab Switching
+      const tabButtons = document.querySelectorAll('.modal-tab-btn');
+      const tabContents = document.querySelectorAll('.tab-content');
+
+      tabButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          tabButtons.forEach(b => b.classList.remove('active'));
+          tabContents.forEach(c => c.classList.remove('active'));
+
+          btn.classList.add('active');
+          const targetId = btn.getAttribute('data-tab');
+          const targetContent = document.getElementById(targetId);
+          if (targetContent) targetContent.classList.add('active');
+        });
+      });
+
+      // "Try in Terminal" buttons in manual
+      document.querySelectorAll('.run-sample-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sampleCmd = btn.getAttribute('data-manual-cmd');
+          if (sampleCmd && window.activeTerminalVM) {
+            closeModal();
+            window.activeTerminalVM.executeInput(sampleCmd);
+            if (input) input.focus();
+          }
+        });
+      });
+
+      // Escape key to close modal
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal && modal.classList.contains('is-active')) {
+          closeModal();
+        }
+      });
+
+      // Initial focus
+      if (input) input.focus();
+    });
+  </script>
+</body>
+</html>

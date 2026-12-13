@@ -1,0 +1,15 @@
+{
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/[...path].js" },
+    { "source": "/about", "destination": "/about.html" },
+    { "source": "/terminal", "destination": "/terminal.html" },
+    { "source": "/projects", "destination": "/projects.html" },
+    { "source": "/skills", "destination": "/skills.html" },
+    { "source": "/academics", "destination": "/academics.html" },
+    { "source": "/experience", "destination": "/experience.html" },
+    { "source": "/contact", "destination": "/contact.html" },
+    { "source": "/hsc", "destination": "/hsc.html" },
+    { "source": "/companion", "destination": "/companion.html" },
+    { "source": "/admin", "destination": "/admin.html" }
+  ]
+}
