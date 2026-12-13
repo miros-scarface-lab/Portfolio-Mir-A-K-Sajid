@@ -1041,17 +1041,6 @@ function renderPortfolio() {
     else resumeBtn.removeAttribute('href');
   }
 
-  // Stats Bar
-  const statsBar = document.getElementById('heroStatsBar');
-  if (statsBar) {
-    statsBar.innerHTML = (Array.isArray(prof.stats) ? prof.stats : []).map(s => `
-      <div class="stat-box">
-        <div class="stat-val">${escapeHtml(s.value)}</div>
-        <div class="stat-lbl">${escapeHtml(s.label)}</div>
-      </div>
-    `).join('');
-  }
-
   // Social Links
   const socialContainer = document.getElementById('heroSocialLinks');
   if (socialContainer) {
