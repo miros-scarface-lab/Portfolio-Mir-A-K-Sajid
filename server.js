@@ -933,19 +933,43 @@ app.post('/api/upload', requireAdminAuth, express.raw({
     const safeHash = crypto.randomBytes(6).toString('hex');
     const safeName = `img_${Date.now()}_${safeHash}.${verifiedExt}`;
 
-    if (process.env.VERCEL || process.env.BLOB_READ_WRITE_TOKEN) {
-      if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/+$/, '');
+    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+    if (process.env.VERCEL || supabaseUrl || supabaseKey) {
+      if (!supabaseUrl || !supabaseKey) {
         return res.status(503).json({
-          error: 'Image storage is not configured. Connect a public Vercel Blob store with BLOB_READ_WRITE_TOKEN.'
+          error: 'Image storage is not configured. Set SUPABASE_URL and a server-side SUPABASE_SERVICE_ROLE_KEY or SUPABASE_SECRET_KEY.'
         });
       }
 
-      const { put } = await import('@vercel/blob');
-      const blob = await put(`portfolio/${safeName}`, buffer, {
-        access: 'public',
-        contentType: contentTypes[verifiedExt]
+      const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'portfolio-images';
+      const objectPath = `portfolio/${safeName}`;
+      const encodedBucket = encodeURIComponent(bucket);
+      const encodedObjectPath = objectPath.split('/').map(encodeURIComponent).join('/');
+      const storageUrl = `${supabaseUrl}/storage/v1/object/${encodedBucket}/${encodedObjectPath}`;
+      const storageResponse = await fetch(storageUrl, {
+        method: 'POST',
+        headers: {
+          apikey: supabaseKey,
+          Authorization: `Bearer ${supabaseKey}`,
+          'Content-Type': contentTypes[verifiedExt],
+          'x-upsert': 'false'
+        },
+        body: buffer
       });
-      return res.json({ success: true, url: blob.url });
+
+      if (!storageResponse.ok) {
+        const errorDetails = await storageResponse.text();
+        console.error(`[SUPABASE STORAGE ERROR] HTTP ${storageResponse.status}: ${errorDetails}`);
+        return res.status(502).json({
+          error: `Supabase Storage rejected the image (HTTP ${storageResponse.status}). Check the public "${bucket}" bucket and server-side credentials.`
+        });
+      }
+
+      return res.json({
+        success: true,
+        url: `${supabaseUrl}/storage/v1/object/public/${encodedBucket}/${encodedObjectPath}`
+      });
     }
 
     const destinationPath = path.join(UPLOADS_DIR, safeName);

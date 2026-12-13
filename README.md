@@ -72,7 +72,7 @@ The Admin Desk is intentionally concealed from public navigation and can only be
 - Configure `VAULT_PASSWORD` to unlock the public directory before it has a passphrase set through the admin panel. Use a unique value of at least 12 characters.
 - Set `ADMIN_TOKEN_SECRET` to a separate, long random value for stable admin sessions across serverless instances. If unset, `ADMIN_PASSWORD` is used for token signing.
 - On Vercel, configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for shared session-revocation checks. Admin login fails closed if this store is missing or unavailable. Local deployments store revoked-token hashes in ignored `data/revoked-tokens.json`.
-- For persistent image uploads on Vercel, create a **public Vercel Blob** store, connect it to this project, and add its `BLOB_READ_WRITE_TOKEN` as a secret environment variable. Uploads are limited to 4 MB.
+- For persistent image uploads, create a **public Supabase Storage** bucket named `portfolio-images` (or set `SUPABASE_STORAGE_BUCKET`). Configure `SUPABASE_URL` and a server-only `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_SECRET_KEY` environment variable; never expose the secret key to browser code. Uploads are limited to 4 MB.
 - Private directory contents, vault hashes, revoked-token hashes, and contact messages are stored in ignored files under `data/` for local deployments. They are intentionally excluded from Git; use a persistent private database or storage service for reliable serverless portfolio-data persistence.
 
 ---
