@@ -38,6 +38,27 @@
   },
   "projects": [
     {
+      "id": "proj-miros-dock",
+      "title": "Miros Dock: Local File Transfer & Web Dock",
+      "category": "Tooling & CLI",
+      "tagline": "Fast, private file transfers between Android and Windows",
+      "description": "A local-network file transfer system for Android and Windows that moves photos, videos, documents, and large files without cloud storage or internet access. It supports direct P2P transfers, QR pairing, resumable chunked transfers, PIN-protected web access, browser streaming, and two-way uploads.",
+      "image": "assets/images/project-keyboard.jpg",
+      "techStack": [
+        "Android",
+        "Windows",
+        "P2P",
+        "Local Network",
+        "QR Pairing",
+        "Web Dock"
+      ],
+      "github": "",
+      "demo": "https://mirosdock.vercel.app/",
+      "year": "2026",
+      "badge": "100% Local",
+      "featured": true
+    },
+    {
       "id": "proj-1",
       "title": "VintageOS: 32-Bit Microkernel & Shell",
       "category": "Systems & OS",
