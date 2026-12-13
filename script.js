@@ -97,7 +97,7 @@ const DEFAULT_FALLBACK_PORTFOLIO = {
     avatar: "assets/uploads/Mir_jpg.jpg",
     location: "San Francisco, CA / Open to Remote",
     email: "mir.sajid.cse@example.edu",
-    github: "https://github.com",
+    github: "https://github.com/miros-scarface-lab",
     linkedin: "https://linkedin.com",
     leetcode: "https://leetcode.com",
     codeforces: "https://codeforces.com",
