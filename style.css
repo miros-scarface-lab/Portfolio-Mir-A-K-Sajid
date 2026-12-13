@@ -8874,3 +8874,7 @@ select:focus,
 .companion-suggestion-chip {
   display: none !important;
 }
+
+body[data-portfolio-ready="false"] [data-portfolio-field] {
+  visibility: hidden;
+}

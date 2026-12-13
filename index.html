@@ -102,7 +102,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="icon" type="image/png" href="assets/images/avatar-pixel.png">
 </head>
-<body class="modern-body">
+<body class="modern-body" data-portfolio-ready="false">
 
   <!-- Streamlined Futuristic Cyber Engine Navbar (Core Pages Only) -->
   <header class="senior-navbar" id="seniorNavbar">
@@ -261,15 +261,15 @@
         <!-- Left Column: Architect Profile Avatar & Controls -->
         <div style="display: flex; flex-direction: column; gap: 1rem;" class="engine-hero-sidebar">
           <div style="position: relative; width: 140px; height: 140px; margin: 0 auto;" class="engine-hero-avatar-wrap">
-            <img src="assets/uploads/Mir_jpg.jpg" alt="Mir A K Sajid" id="heroAvatarImg" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px; border: 2px solid rgba(0, 240, 255, 0.4); box-shadow: 0 0 25px rgba(0, 240, 255, 0.2);" onerror="this.onerror=null; this.src='assets/images/avatar-notionist.png';">
+            <img src="assets/uploads/Mir_jpg.jpg" alt="Mir A K Sajid" id="heroAvatarImg" data-portfolio-field style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px; border: 2px solid rgba(0, 240, 255, 0.4); box-shadow: 0 0 25px rgba(0, 240, 255, 0.2);" onerror="this.onerror=null; this.src='assets/images/avatar-notionist.png';">
             <div style="position: absolute; bottom: -8px; right: -8px; background: rgba(7, 12, 30, 0.9); border: 1px solid #10b981; border-radius: 6px; padding: 0.15rem 0.5rem; font-family: var(--font-mono); font-size: 0.65rem; color: #10b981; display: flex; align-items: center; gap: 0.3rem;">
               <span class="status-live-dot"></span> LIVE
             </div>
           </div>
 
           <div style="text-align: center;">
-            <h1 style="font-size: 1.35rem; font-weight: 800; margin: 0 0 0.25rem; font-family: var(--font-display);" id="heroName">Mir A K Sajid</h1>
-            <div style="font-family: var(--font-mono); font-size: 0.78rem; color: #00f0ff;" id="heroRoleSubtitle">miros // Systems Architect</div>
+            <h1 style="font-size: 1.35rem; font-weight: 800; margin: 0 0 0.25rem; font-family: var(--font-display);" id="heroName" data-portfolio-field>Mir A K Sajid</h1>
+            <div style="font-family: var(--font-mono); font-size: 0.78rem; color: #00f0ff;" id="heroRoleSubtitle" data-portfolio-field>miros // Systems Architect</div>
           </div>
 
           <div style="display: flex; flex-direction: column; gap: 0.45rem;">
@@ -299,7 +299,7 @@
           </div>
 
           <!-- Social Links Container (Hook for script.js) -->
-          <div class="hero-social-links" id="heroSocialLinks" style="display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center;"></div>
+          <div class="hero-social-links" id="heroSocialLinks" data-portfolio-field style="display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center;"></div>
         </div>
 
         <!-- Right Column: Engine Core Architecture Bio & Diagnostics -->
@@ -310,7 +310,7 @@
             <h2 style="font-size: 1.65rem; font-weight: 700; margin: 0 0 0.75rem; font-family: var(--font-display);">
               Engineering Modular Systems & Compilers From Scratch
             </h2>
-            <p id="heroBio" style="color: #cbd5e1; font-size: 0.95rem; line-height: 1.6; margin: 0;">
+            <p id="heroBio" data-portfolio-field style="color: #cbd5e1; font-size: 0.95rem; line-height: 1.6; margin: 0;">
               Third-year Computer Science & Engineering undergraduate focusing on low-level systems programming, optimizing bytecode compilers, OS microkernel internals, and memory-safe high-throughput computational architectures.
             </p>
           </div>
@@ -324,10 +324,10 @@
 
           <!-- Core Academic & Host Diagnostics -->
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; font-family: var(--font-mono); font-size: 0.78rem; background: rgba(5, 9, 24, 0.6); padding: 0.85rem; border-radius: 8px; border: 1px solid rgba(0, 240, 255, 0.12);">
-            <div><span style="color: #64748b;">DEGREE:</span> <strong style="color: #f8fafc;" id="polaroidDegree">B.S. Computer Science & Eng.</strong></div>
-            <div><span style="color: #64748b;">RECORD:</span> <strong style="color: #00f0ff;" id="polaroidGpa">GPA: 3.89 / 4.00 (Dean's List)</strong></div>
-            <div><span style="color: #64748b;">LOCATION:</span> <strong style="color: #f8fafc;">Dhaka, Bangladesh</strong></div>
-            <div><span style="color: #64748b;">DISPATCH:</span> <a href="mailto:acemaks007@gmail.com" style="color: #a855f7; text-decoration: none;">acemaks007@gmail.com</a></div>
+            <div><span style="color: #64748b;">DEGREE:</span> <strong style="color: #f8fafc;" id="polaroidDegree" data-portfolio-field></strong></div>
+            <div><span style="color: #64748b;">RECORD:</span> <strong style="color: #00f0ff;" id="polaroidGpa" data-portfolio-field></strong></div>
+            <div><span style="color: #64748b;">LOCATION:</span> <strong style="color: #f8fafc;" id="polaroidLocation" data-portfolio-field></strong></div>
+            <div><span style="color: #64748b;">DISPATCH:</span> <a href="#" id="polaroidEmail" data-portfolio-field style="color: #a855f7; text-decoration: none;"></a></div>
           </div>
 
           <!-- Quick Stack Pills -->
@@ -632,7 +632,7 @@
     <div style="max-width: 1220px; margin: 0 auto; padding: 0 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
       <div style="display: flex; align-items: center; gap: 0.75rem;">
         <span style="font-size: 1.2rem; color: #00f0ff;">⚡</span>
-        <span id="footerBrand" style="font-family: var(--font-mono); font-size: 0.8rem; color: #94a3b8;">
+        <span id="footerBrand" data-portfolio-field style="font-family: var(--font-mono); font-size: 0.8rem; color: #94a3b8;">
           © 2026 Mir A K Sajid (miros) • Cyber Engine OS Platform
         </span>
       </div>

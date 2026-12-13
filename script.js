@@ -91,12 +91,12 @@ const DEFAULT_FALLBACK_PORTFOLIO = {
     subtitle: "Systems Engineer, Compiler Enthusiast & Full-Stack Developer",
     university: "Department of Computer Science & Engineering",
     degree: "B.S. in Computer Science & Engineering (2022 – 2026)",
-    gpa: "3.89 / 4.00 (Dean's Honor Roll)",
+    gpa: "3.80 / 4.00 (Dean's Honor Roll)",
     status: "Available for Summer/Fall 2026 SWE Internships",
     bio: "Third-year CSE undergraduate passionate about exploring computing from silicon transistors to distributed web architectures. I spend my days building optimizing bytecode compilers, dissecting OS kernels, solving algorithmic challenges on LeetCode, and crafting snappy, bloat-free software systems.",
     avatar: "assets/uploads/Mir_jpg.jpg",
-    location: "San Francisco, CA / Open to Remote",
-    email: "mir.sajid.cse@example.edu",
+    location: "Pirojpur, Barishal",
+    email: "miraksajid@yahoo.com",
     github: "https://github.com/miros-scarface-lab",
     linkedin: "https://linkedin.com",
     telegram: "https://t.me/Mystic_Miros",
@@ -983,6 +983,7 @@ async function loadPortfolioData() {
     window.BgmPlayer?.setTracks(loadedData.settings.audio.tracks);
   }
   renderPortfolio();
+  document.body.dataset.portfolioReady = 'true';
 
   // Also notify admin panel if open
   if (window.AdminPanel && typeof window.AdminPanel.syncData === 'function') {
@@ -1035,6 +1036,16 @@ function renderPortfolio() {
 
   const polaroidGpa = document.getElementById('polaroidGpa');
   if (polaroidGpa) polaroidGpa.textContent = prof.gpa ? `GPA: ${prof.gpa}` : 'Computer Science Focus';
+
+  const polaroidLocation = document.getElementById('polaroidLocation');
+  if (polaroidLocation) polaroidLocation.textContent = prof.location || '';
+
+  const polaroidEmail = document.getElementById('polaroidEmail');
+  if (polaroidEmail) {
+    polaroidEmail.textContent = prof.email || '';
+    if (prof.email) polaroidEmail.href = `mailto:${prof.email}`;
+    else polaroidEmail.removeAttribute('href');
+  }
 
   const resumeBtn = document.getElementById('resumeDownloadBtn');
   if (resumeBtn) {
