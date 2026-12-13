@@ -3,12 +3,16 @@
   "version": "1.0.0",
   "description": "Full professional vintage 2D style portfolio with admin panel for CSE student & developer",
   "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js"
   },
   "dependencies": {
-    "express": "^4.21.2",
-    "cors": "^2.8.5"
+    "@vercel/blob": "2.4.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
   }
 }

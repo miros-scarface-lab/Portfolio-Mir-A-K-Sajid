@@ -352,7 +352,8 @@ window.AdminPanel = {
     if (avatarFileInput) {
       avatarFileInput.addEventListener('change', async (e) => {
         const uploadedUrl = await this.handleImageUpload(e, 'adminProfAvatar');
-        const val = uploadedUrl || document.getElementById('adminProfAvatar')?.value;
+        if (!uploadedUrl) return;
+        const val = uploadedUrl;
         const prev = document.getElementById('adminAvatarPreviewImg');
         const status = document.getElementById('adminAvatarStatus');
         if (prev && val) prev.src = val;
@@ -1174,40 +1175,33 @@ window.AdminPanel = {
   // ------------------------------------------------------------------------
   // Image Upload Handler
   // ------------------------------------------------------------------------
-  handleImageUpload(e, targetInputId) {
-    const file = e.target.files[0];
-    if (!file) return Promise.resolve(null);
+  async handleImageUpload(e, targetInputId) {
+    const file = e.target.files?.[0];
+    if (!file) return null;
+    if (file.size > 4 * 1024 * 1024) {
+      alert('Image exceeds the maximum allowed size (4MB).');
+      return null;
+    }
 
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = async (event) => {
-        const base64 = event.target.result;
-        let finalUrl = base64;
-        try {
-          const res = await this.authFetch('/api/upload', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ imageBase64: base64, filename: file.name })
-          });
-          if (res.ok) {
-            const result = await res.json();
-            finalUrl = result.url;
-          } else {
-            const err = await res.json();
-            alert(`Upload error: ${err.error || 'Failed'}`);
-          }
-        } catch (err) {
-          console.warn('Upload API fallback to data-uri:', err);
-        }
+    try {
+      const response = await this.authFetch('/api/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: file
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || typeof result.url !== 'string') {
+        throw new Error(result.error || `Image upload failed (${response.status}).`);
+      }
 
-        if (targetInputId) {
-          const el = document.getElementById(targetInputId);
-          if (el) el.value = finalUrl;
-        }
-        resolve(finalUrl);
-      };
-      reader.readAsDataURL(file);
-    });
+      const input = targetInputId && document.getElementById(targetInputId);
+      if (input) input.value = result.url;
+      return result.url;
+    } catch (error) {
+      console.error('Image upload failed:', error);
+      alert(`Upload error: ${error.message || 'Image upload failed.'}`);
+      return null;
+    }
   },
 
   // ------------------------------------------------------------------------
@@ -1591,7 +1585,8 @@ window.AdminPanel = {
     if (bgFileInput) {
       bgFileInput.addEventListener('change', async (e) => {
         const uploadedUrl = await this.handleImageUpload(e, 'adminBgImageUrl');
-        const url = uploadedUrl || bgUrlInput?.value.trim();
+        if (!uploadedUrl) return;
+        const url = uploadedUrl;
         const opacity = opacityRange ? parseFloat(opacityRange.value) : 0.88;
         if (url) {
           this.updateBgPreview(url);

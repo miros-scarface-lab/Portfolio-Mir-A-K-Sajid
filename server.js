@@ -884,36 +884,25 @@ app.delete('/api/messages/:id', requireAdminAuth, (req, res) => {
 // ============================================================================
 // 10. Hardened File Upload Pipeline
 // ============================================================================
-app.post('/api/upload', requireAdminAuth, (req, res) => {
+app.post('/api/upload', requireAdminAuth, express.raw({
+  type: 'application/octet-stream',
+  limit: '4mb'
+}), async (req, res) => {
   try {
-    const { imageBase64, filename } = req.body || {};
-    if (!imageBase64 || typeof imageBase64 !== 'string') {
+    const buffer = req.body;
+    if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
       return res.status(400).json({ error: 'No image data provided' });
     }
 
-    // Extract format and payload
-    const matches = imageBase64.match(/^data:image\/([a-zA-Z0-9\+\-]+);base64,(.+)$/);
-    if (!matches) {
-      return res.status(400).json({ error: 'Invalid base64 image data URI format' });
-    }
-
-    const rawMime = matches[1].toLowerCase();
-    const allowedMimes = {
-      'jpeg': 'jpg',
-      'jpg': 'jpg',
-      'png': 'png',
-      'webp': 'webp',
-      'gif': 'gif'
+    const contentTypes = {
+      jpg: 'image/jpeg',
+      png: 'image/png',
+      webp: 'image/webp',
+      gif: 'image/gif'
     };
 
-    if (!allowedMimes[rawMime]) {
-      return res.status(400).json({ error: 'Unsupported file format. Only JPEG, PNG, WebP, and GIF images are allowed.' });
-    }
-
-    const buffer = Buffer.from(matches[2], 'base64');
-    // Max 5MB file check
-    if (buffer.length > 5 * 1024 * 1024) {
-      return res.status(400).json({ error: 'Image exceeds maximum allowed size (5MB)' });
+    if (buffer.length > 4 * 1024 * 1024) {
+      return res.status(400).json({ error: 'Image exceeds maximum allowed size (4MB)' });
     }
 
     // Deep Magic Byte Verification
@@ -936,25 +925,38 @@ app.post('/api/upload', requireAdminAuth, (req, res) => {
       verifiedExt = 'webp';
     }
 
-    if (!verifiedExt || (verifiedExt !== allowedMimes[rawMime] && !(verifiedExt === 'jpg' && allowedMimes[rawMime] === 'jpg'))) {
-      return res.status(400).json({ error: 'Security alert: File content does not match image header signatures.' });
+    if (!verifiedExt) {
+      return res.status(400).json({ error: 'Unsupported image. Upload a valid JPEG, PNG, WebP, or GIF file.' });
     }
 
     // Safe random name avoiding directory traversal & collisions
     const safeHash = crypto.randomBytes(6).toString('hex');
     const safeName = `img_${Date.now()}_${safeHash}.${verifiedExt}`;
-    const destinationPath = path.join(UPLOADS_DIR, safeName);
 
-    // Ensure path remains strictly inside uploads directory
-    if (!destinationPath.startsWith(UPLOADS_DIR)) {
-      return res.status(400).json({ error: 'Path traversal detected' });
+    if (process.env.VERCEL || process.env.BLOB_READ_WRITE_TOKEN) {
+      if (!process.env.BLOB_READ_WRITE_TOKEN) {
+        return res.status(503).json({
+          error: 'Image storage is not configured. Connect a public Vercel Blob store with BLOB_READ_WRITE_TOKEN.'
+        });
+      }
+
+      const { put } = await import('@vercel/blob');
+      const blob = await put(`portfolio/${safeName}`, buffer, {
+        access: 'public',
+        contentType: contentTypes[verifiedExt]
+      });
+      return res.json({ success: true, url: blob.url });
     }
 
+    const destinationPath = path.join(UPLOADS_DIR, safeName);
+    if (!destinationPath.startsWith(UPLOADS_DIR + path.sep)) {
+      return res.status(400).json({ error: 'Invalid upload path' });
+    }
     fs.writeFileSync(destinationPath, buffer);
     res.json({ success: true, url: `assets/uploads/${safeName}` });
   } catch (err) {
     console.error('[UPLOAD ERROR]', err);
-    res.status(500).json({ error: 'File upload processing failed' });
+    res.status(502).json({ error: 'Image upload failed. Check the storage connection and try again.' });
   }
 });
 
