@@ -585,6 +585,113 @@
       box-shadow: 0 0 18px rgba(0, 240, 255, 0.25) !important;
     }
 
+    .jpg-reader-launcher {
+      display: grid;
+      grid-template-columns: minmax(220px, 0.75fr) minmax(0, 1.5fr);
+      gap: 1.25rem;
+      align-items: center;
+      padding: 1.25rem 1.5rem;
+      margin: 1.5rem 0 2rem;
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      border-radius: 16px;
+      background: rgba(14, 20, 38, 0.72);
+      box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.35);
+    }
+    .jpg-reader-launcher h2 {
+      margin: 0 0 0.35rem;
+      color: #f8fafc;
+      font-family: var(--font-bengali);
+      font-size: 1.15rem;
+    }
+    .jpg-reader-launcher p {
+      margin: 0;
+      color: #94a3b8;
+      font-family: var(--font-bengali);
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+    .jpg-reader-form {
+      display: grid;
+      grid-template-columns: minmax(140px, 0.65fr) minmax(0, 1.35fr) auto;
+      gap: 0.75rem;
+      align-items: end;
+    }
+    .jpg-reader-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      min-width: 0;
+    }
+    .jpg-reader-field label {
+      color: #cbd5e1;
+      font-family: var(--font-bengali);
+      font-size: 0.78rem;
+    }
+    .jpg-reader-field input {
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      padding: 0.7rem 0.75rem;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      background: rgba(8, 12, 26, 0.85);
+      color: #f8fafc;
+      font: 0.85rem var(--font-mono);
+    }
+    .jpg-reader-field input:focus {
+      outline: none;
+      border-color: #00f0ff;
+      box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.15);
+    }
+    .jpg-reader-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      padding: 0.7rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+      font-family: var(--font-mono);
+    }
+    .jpg-reader-controls button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .jpg-reader-controls button {
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .jpg-reader-frame {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      padding: 0.75rem;
+      background: #040712;
+    }
+    .jpg-reader-frame img {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .jpg-reader-status {
+      margin: 0;
+      padding: 0.7rem 1rem;
+      color: #94a3b8;
+      font-family: var(--font-bengali);
+      font-size: 0.85rem;
+      text-align: center;
+    }
+    @media (max-width: 760px) {
+      .jpg-reader-launcher,
+      .jpg-reader-form {
+        grid-template-columns: 1fr;
+      }
+    }
+
     /* Mulboi Control Toolbar */
     .mulboi-controls {
       background: rgba(14, 20, 38, 0.72);
@@ -1000,7 +1107,7 @@
         <div class="drawer-nav-group">
           <div class="drawer-group-label">ARCHIVES & CONTROL</div>
           <div class="drawer-links-grid">
-            <a href="hsc.html" class="drawer-link-item"><span class="link-num">📚</span><span class="link-text">HSC Academic Library (620+ Books)</span></a>
+            <a href="hsc.html" class="drawer-link-item"><span class="link-num">📚</span><span class="link-text">HSC Academic Library</span></a>
             <a href="admin.html" class="drawer-link-item"><span class="link-num">⚙️</span><span class="link-text">Station Master Console (Admin)</span></a>
           </div>
         </div>
@@ -1069,14 +1176,32 @@
         <button type="button" class="hub-tab-btn active" id="hubTabMulboi">
           <span class="hub-tab-icon">📖</span>
           <span class="hub-tab-text">মূল বই ও দাগানো বই (Mulboi.com)</span>
-          <span class="hub-tab-pill">৩০০টি বই</span>
+          <span class="hub-tab-pill">২২৯টি বই</span>
         </button>
         <button type="button" class="hub-tab-btn" id="hubTabAapathshala">
           <span class="hub-tab-icon">📁</span>
           <span class="hub-tab-text">টেস্ট পেপার ও বোর্ড আর্কাইভ (AAPathshala)</span>
-          <span class="hub-tab-pill">৬২০টি ফাইল</span>
+          <span class="hub-tab-pill">৮৪৯টি ফাইল</span>
         </button>
       </div>
+
+      <section class="jpg-reader-launcher" aria-labelledby="jpgReaderHeading">
+        <div>
+          <h2 id="jpgReaderHeading">নম্বরযুক্ত JPG বই রিডার</h2>
+          <p>অনুমোদিত AAPathshala page 1 JPG URL দিন। প্রতিটি পৃষ্ঠা Next চাপলে সরাসরি CDN থেকে লোড হবে; পৃষ্ঠা এখানে সংরক্ষণ বা ডাউনলোড করা হয় না।</p>
+        </div>
+        <form class="jpg-reader-form" id="jpgReaderForm">
+          <div class="jpg-reader-field">
+            <label for="jpgReaderBookTitleInput">বইয়ের নাম</label>
+            <input id="jpgReaderBookTitleInput" type="text" value="Chem Linkon Unmesh - 2nd (24)" autocomplete="off">
+          </div>
+          <div class="jpg-reader-field">
+            <label for="jpgReaderFirstPageInput">Page 1 JPG URL</label>
+            <input id="jpgReaderFirstPageInput" type="url" required autocomplete="url" value="https://aapathshala.b-cdn.net/Chem%20Linkon%20Unmesh%20-%202nd%20(24)/1-Chem%20Linkon%20Unmesh%20-%202nd%20(24).jpg">
+          </div>
+          <button type="submit" class="pdf-btn-drive">রিডার খুলুন</button>
+        </form>
+      </section>
 
       <!-- MULBOI SECTION (Active by Default) -->
       <section id="mulboiSection">
@@ -1089,7 +1214,7 @@
               <button type="button" id="mulboiSearchClearBtn" class="mulboi-search-clear" title="Clear search">✕</button>
             </div>
             <div style="font-family:var(--font-mono); font-size:0.8rem; color:var(--ink-muted);" id="mulboiResultsCount">
-              প্রদর্শিত: <span style="color:#00f0ff; font-weight:700;" id="mulboiCountNum">300</span>টি বই
+              প্রদর্শিত: <span style="color:#00f0ff; font-weight:700;" id="mulboiCountNum">229</span>টি বই
             </div>
           </div>
 
@@ -1097,10 +1222,10 @@
           <div>
             <div style="font-family:var(--font-mono); font-size:0.75rem; color:var(--ink-muted); margin-bottom:0.4rem; text-transform:uppercase; letter-spacing:0.05em;">ক্যাটেগরি নির্বাচন করুন:</div>
             <div class="filter-pills-row" id="mulboiCatPills">
-              <button type="button" class="filter-pill active" data-cat="all">✨ সকল বই <span class="pill-count">300</span></button>
-              <button type="button" class="filter-pill" data-cat="textbooks">📖 মূল বই <span class="pill-count">52</span></button>
-              <button type="button" class="filter-pill" data-cat="highlighted">🎯 দাগানো বই <span class="pill-count">105</span></button>
-              <button type="button" class="filter-pill" data-cat="exercises">📝 অনুশীলনী সমাধান <span class="pill-count">64</span></button>
+              <button type="button" class="filter-pill active" data-cat="all">✨ সকল বই <span class="pill-count">229</span></button>
+              <button type="button" class="filter-pill" data-cat="textbooks">📖 মূল বই <span class="pill-count">51</span></button>
+              <button type="button" class="filter-pill" data-cat="highlighted">🎯 দাগানো বই <span class="pill-count">36</span></button>
+              <button type="button" class="filter-pill" data-cat="exercises">📝 অনুশীলনী সমাধান <span class="pill-count">63</span></button>
               <button type="button" class="filter-pill" data-cat="formulas">⚡ এক নজরে সুত্র <span class="pill-count">24</span></button>
               <button type="button" class="filter-pill" data-cat="summaries">📑 সারসংক্ষেপ <span class="pill-count">23</span></button>
               <button type="button" class="filter-pill" data-cat="practicals">🔬 ব্যবহারিক গাইড <span class="pill-count">32</span></button>
@@ -1158,7 +1283,7 @@
           </div>
           <div class="lib-stats-pills">
             <span class="lib-badge" id="statsFolderCount">📁 107 ফোল্ডার</span>
-            <span class="lib-badge" id="statsFileCount">📄 620 ফাইল</span>
+            <span class="lib-badge" id="statsFileCount">📄 849 ফাইল</span>
             <span class="lib-badge active-count" id="activeItemsBadge">৭টি আইটেম</span>
           </div>
         </div>
@@ -1249,6 +1374,35 @@
     </div>
   </div>
 
+  <div class="pdf-modal-overlay" id="jpgReaderModal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="pdf-modal-box parchment-paper" style="max-width: 1200px; height: 92vh;">
+      <div class="pdf-modal-header">
+        <div class="pdf-modal-title-wrap">
+          <span class="pdf-badge-icon" style="background:#00f0ff; color:#040814; font-weight:800;">JPG</span>
+          <div>
+            <h2 class="pdf-modal-title" id="jpgReaderModalTitle" style="font-size:1.05rem;">JPG Page Reader</h2>
+            <div style="font-family:var(--font-bengali); font-size:0.8rem; color:var(--ink-muted);">AAPathshala public image pages</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:0.5rem; align-items:center;">
+          <a href="#" target="_blank" rel="noopener noreferrer" class="pdf-btn-drive" id="jpgReaderDirectLink">
+            <span>↗</span> ছবিটি নতুন ট্যাবে খুলুন
+          </a>
+          <button type="button" class="pdf-modal-close" id="jpgReaderCloseBtn" aria-label="Close JPG Reader">✕</button>
+        </div>
+      </div>
+      <div class="jpg-reader-controls">
+        <button type="button" class="pdf-btn-drive" id="jpgReaderPreviousBtn" disabled>← Previous</button>
+        <span id="jpgReaderPageNumber" aria-live="polite">Page 1</span>
+        <button type="button" class="pdf-btn-drive" id="jpgReaderNextBtn" disabled>Next →</button>
+      </div>
+      <div class="jpg-reader-frame">
+        <img id="jpgReaderPageImage" alt="Book page">
+      </div>
+      <p class="jpg-reader-status" id="jpgReaderStatus" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+
   <!-- Footer -->
   <footer class="vintage-footer">
     <div class="container footer-content">
@@ -1263,7 +1417,7 @@
       </div>
       <div class="footer-right">
         <div class="system-telemetry">
-          <span class="telem-item">COLLECTION: <strong>620+ PDFs</strong></span>
+          <span class="telem-item">COLLECTION: <strong>849+ FILES</strong></span>
           <span class="telem-item">STATUS: <strong style="color:var(--accent-patina);">ACTIVE_SYNC</strong></span>
         </div>
         <div class="footer-quick-links">
@@ -1350,6 +1504,11 @@
     let selectedSub = 'all';
     let mulboiSearchTerm = '';
     let mulboiRenderLimit = 48; // Paginate for performance
+    let jpgReaderFirstPageUrl = '';
+    let jpgReaderBookTitle = '';
+    let jpgReaderCurrentPage = 0;
+    let jpgReaderRequestId = 0;
+    let jpgReaderLoading = false;
 
     // Mulboi DOM Elements
     const mulboiSection = document.getElementById('mulboiSection');
@@ -1372,6 +1531,18 @@
     const mulboiReaderIframe = document.getElementById('mulboiReaderIframe');
     const mulboiDirectTabBtn = document.getElementById('mulboiDirectTabBtn');
     const mulboiReaderCloseBtn = document.getElementById('mulboiReaderCloseBtn');
+    const jpgReaderForm = document.getElementById('jpgReaderForm');
+    const jpgReaderBookTitleInput = document.getElementById('jpgReaderBookTitleInput');
+    const jpgReaderFirstPageInput = document.getElementById('jpgReaderFirstPageInput');
+    const jpgReaderModal = document.getElementById('jpgReaderModal');
+    const jpgReaderModalTitle = document.getElementById('jpgReaderModalTitle');
+    const jpgReaderDirectLink = document.getElementById('jpgReaderDirectLink');
+    const jpgReaderCloseBtn = document.getElementById('jpgReaderCloseBtn');
+    const jpgReaderPreviousBtn = document.getElementById('jpgReaderPreviousBtn');
+    const jpgReaderNextBtn = document.getElementById('jpgReaderNextBtn');
+    const jpgReaderPageNumber = document.getElementById('jpgReaderPageNumber');
+    const jpgReaderPageImage = document.getElementById('jpgReaderPageImage');
+    const jpgReaderStatus = document.getElementById('jpgReaderStatus');
 
     function initHubSwitcher() {
       if (hubTabMulboi) {
@@ -1399,6 +1570,122 @@
       }
     }
 
+    function buildJpgPageUrl(firstPageUrl, pageNumber) {
+      const url = new URL(firstPageUrl);
+      const filenameMatch = url.pathname.match(/^(.*\/)1-([^/]+\.jpg)$/i);
+      if (!Number.isInteger(pageNumber) || pageNumber < 1 ||
+          url.protocol !== 'https:' || url.hostname !== 'aapathshala.b-cdn.net' || !filenameMatch) {
+        throw new Error('Use an HTTPS page 1 JPG URL from aapathshala.b-cdn.net, with a filename beginning 1-.');
+      }
+
+      url.pathname = `${filenameMatch[1]}${pageNumber}-${filenameMatch[2]}`;
+      return url.href;
+    }
+
+    function loadJpgReaderPage(pageNumber) {
+      if (jpgReaderLoading || pageNumber < 1 || !jpgReaderPageImage) return;
+
+      let pageUrl;
+      try {
+        pageUrl = buildJpgPageUrl(jpgReaderFirstPageUrl, pageNumber);
+      } catch (error) {
+        jpgReaderStatus.textContent = error.message;
+        jpgReaderStatus.hidden = false;
+        return;
+      }
+
+      const requestId = ++jpgReaderRequestId;
+      jpgReaderLoading = true;
+      jpgReaderStatus.textContent = `Loading page ${pageNumber}...`;
+      jpgReaderStatus.hidden = false;
+      jpgReaderPageNumber.textContent = `Loading page ${pageNumber}`;
+      jpgReaderPreviousBtn.disabled = true;
+      jpgReaderNextBtn.disabled = true;
+
+      jpgReaderPageImage.onload = () => {
+        if (requestId !== jpgReaderRequestId) return;
+        jpgReaderCurrentPage = pageNumber;
+        jpgReaderLoading = false;
+        jpgReaderPageImage.alt = `${jpgReaderBookTitle} - page ${pageNumber}`;
+        jpgReaderPageNumber.textContent = `Page ${pageNumber}`;
+        jpgReaderDirectLink.href = pageUrl;
+        jpgReaderStatus.textContent = '';
+        jpgReaderStatus.hidden = true;
+        jpgReaderPreviousBtn.disabled = jpgReaderCurrentPage <= 1;
+        jpgReaderNextBtn.disabled = false;
+      };
+
+      jpgReaderPageImage.onerror = () => {
+        if (requestId !== jpgReaderRequestId) return;
+        jpgReaderLoading = false;
+        jpgReaderPageNumber.textContent = jpgReaderCurrentPage
+          ? `Page ${jpgReaderCurrentPage}`
+          : `Page ${pageNumber}`;
+        jpgReaderStatus.textContent = jpgReaderCurrentPage && pageNumber > jpgReaderCurrentPage
+          ? `Page ${pageNumber} is unavailable. This may be the last page or an unavailable image.`
+          : `Could not load page ${pageNumber}. Check that the URL is public and the page exists.`;
+        jpgReaderStatus.hidden = false;
+        jpgReaderPreviousBtn.disabled = jpgReaderCurrentPage <= 1;
+        jpgReaderNextBtn.disabled = jpgReaderCurrentPage === 0;
+      };
+
+      jpgReaderPageImage.src = pageUrl;
+    }
+
+    function closeJpgReader() {
+      if (!jpgReaderModal) return;
+      jpgReaderRequestId += 1;
+      jpgReaderLoading = false;
+      jpgReaderCurrentPage = 0;
+      jpgReaderModal.classList.remove('active');
+      jpgReaderModal.setAttribute('aria-hidden', 'true');
+      jpgReaderPageImage.removeAttribute('src');
+      jpgReaderStatus.textContent = '';
+      jpgReaderStatus.hidden = true;
+      jpgReaderPageNumber.textContent = 'Page 1';
+      jpgReaderPreviousBtn.disabled = true;
+      jpgReaderNextBtn.disabled = true;
+    }
+
+    function initJpgReader() {
+      if (!jpgReaderForm) return;
+
+      jpgReaderForm.addEventListener('submit', event => {
+        event.preventDefault();
+        jpgReaderFirstPageUrl = jpgReaderFirstPageInput.value.trim();
+        jpgReaderBookTitle = jpgReaderBookTitleInput.value.trim() || 'Book';
+
+        try {
+          buildJpgPageUrl(jpgReaderFirstPageUrl, 1);
+        } catch (error) {
+          jpgReaderStatus.textContent = error.message;
+          jpgReaderStatus.hidden = false;
+          return;
+        }
+
+        jpgReaderModalTitle.textContent = jpgReaderBookTitle;
+        jpgReaderDirectLink.href = jpgReaderFirstPageUrl;
+        jpgReaderModal.classList.add('active');
+        jpgReaderModal.setAttribute('aria-hidden', 'false');
+        jpgReaderPageImage.removeAttribute('src');
+        jpgReaderCurrentPage = 0;
+        jpgReaderStatus.hidden = true;
+        loadJpgReaderPage(1);
+      });
+
+      jpgReaderPreviousBtn.onclick = () => loadJpgReaderPage(jpgReaderCurrentPage - 1);
+      jpgReaderNextBtn.onclick = () => loadJpgReaderPage(jpgReaderCurrentPage + 1);
+      jpgReaderCloseBtn.onclick = closeJpgReader;
+      jpgReaderModal.onclick = event => {
+        if (event.target === jpgReaderModal) closeJpgReader();
+      };
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && jpgReaderModal.classList.contains('active')) {
+          closeJpgReader();
+        }
+      });
+    }
+
     function switchHubTab(tabName) {
       clickSound();
       if (tabName === 'mulboi') {
@@ -1416,6 +1703,22 @@
 
     function initMulboiController(books) {
       mulboiBooks = keepLatestBookVersions(Array.isArray(books) && books.length ? books : EMBEDDED_MULBOI_BOOKS);
+      const categoryCounts = new Map();
+      mulboiBooks.forEach(book => {
+        categoryCounts.set(book.category, (categoryCounts.get(book.category) || 0) + 1);
+      });
+      document.querySelectorAll('#mulboiCatPills .filter-pill').forEach(button => {
+        const count = button.querySelector('.pill-count');
+        const category = button.getAttribute('data-cat');
+        if (count) {
+          count.textContent = category === 'all'
+            ? String(mulboiBooks.length)
+            : String(categoryCounts.get(category) || 0);
+        }
+      });
+      if (mulboiCountNum) mulboiCountNum.textContent = String(mulboiBooks.length);
+      const mulboiBadge = hubTabMulboi && hubTabMulboi.querySelector('.hub-tab-pill');
+      if (mulboiBadge) mulboiBadge.textContent = `${mulboiBooks.length}টি বই`;
 
       // Bind category pills
       document.querySelectorAll('#mulboiCatPills .filter-pill').forEach(btn => {
@@ -1581,7 +1884,7 @@
     // State
     let libraryData = null;
     let pathHistory = []; // Stack of folders: [ { id: 'root', name: 'লাইব্রেরি', children: [...] } ]
-    let allFlattenedFiles = []; // For instant live search across all 620 files
+    let allFlattenedFiles = []; // For instant live search across library files
 
     function esc(str) {
       if (!str) return '';
@@ -1666,6 +1969,8 @@
 
       if (statsFolder) statsFolder.textContent = `📁 ${totalFolders} ফোল্ডার`;
       if (statsFile) statsFile.textContent = `📄 ${totalFiles} ফাইল`;
+      const aapathshalaBadge = document.querySelector('#hubTabAapathshala .hub-tab-pill');
+      if (aapathshalaBadge) aapathshalaBadge.textContent = `${totalFiles}টি ফাইল`;
 
       // Set Root Folder
       const rootFolder = {
@@ -1874,7 +2179,7 @@
       }
     });
 
-    // Live Search across all 620 files
+    // Live Search across all library files
     let searchDebounceTimer = null;
     searchInput.addEventListener('input', (e) => {
       const q = e.target.value.trim();
@@ -2021,6 +2326,7 @@
     });
 
     // Start loading
+    initJpgReader();
     initHubSwitcher();
     initMulboiController(EMBEDDED_MULBOI_BOOKS);
     loadLibrary();
