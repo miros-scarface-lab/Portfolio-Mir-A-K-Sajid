@@ -28,6 +28,7 @@ ehthumbs.db
 data/auth.json
 data/private-directory.json
 data/messages.json
+data/revoked-tokens.json
 
 # User uploads (binary assets)
 assets/uploads/

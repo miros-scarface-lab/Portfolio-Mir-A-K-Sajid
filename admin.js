@@ -248,25 +248,35 @@ window.AdminPanel = {
   },
 
   async logout() {
+    let serverRevoked = !this.token;
     try {
       if (this.token) {
-        await fetch('/api/auth/logout', {
+        const response = await fetch('/api/auth/logout', {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${this.token}` }
         });
+        if (!response.ok) {
+          throw new Error(`Logout request failed (${response.status}).`);
+        }
+        serverRevoked = true;
       }
-    } catch (e) {}
+    } catch (error) {
+      console.error('Unable to confirm admin session revocation:', error);
+    }
 
     this.token = null;
     this.isUnlocked = false;
     sessionStorage.removeItem('cse_admin_token');
     sessionStorage.removeItem('cse_admin_unlocked');
+    localStorage.removeItem('cse_admin_token');
     this.showLockScreen();
 
     const feedback = document.getElementById('lockFeedback');
     if (feedback) {
-      feedback.textContent = '🔒 Console locked securely. Session terminated.';
-      feedback.style.color = 'var(--ink-secondary)';
+      feedback.textContent = serverRevoked
+        ? '🔒 Console locked securely. Session revoked.'
+        : 'Console locked in this browser, but the server could not confirm session revocation. Retry logout when the connection is restored.';
+      feedback.style.color = serverRevoked ? 'var(--ink-secondary)' : 'var(--accent-rust)';
       setTimeout(() => { if (feedback) feedback.textContent = ''; }, 3500);
     }
   },

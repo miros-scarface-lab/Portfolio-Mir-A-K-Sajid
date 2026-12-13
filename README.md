@@ -71,7 +71,8 @@ The Admin Desk is intentionally concealed from public navigation and can only be
 - Configure `ADMIN_PASSWORD` to a unique, strong value of at least 12 characters before starting the server or deploying. Admin login is disabled when it is not configured.
 - Configure `VAULT_PASSWORD` to unlock the public directory before it has a passphrase set through the admin panel. Use a unique value of at least 12 characters.
 - Set `ADMIN_TOKEN_SECRET` to a separate, long random value for stable admin sessions across serverless instances. If unset, `ADMIN_PASSWORD` is used for token signing.
-- Private directory contents, vault hashes, and contact messages are stored in ignored files under `data/` for local deployments. They are intentionally excluded from Git; use a persistent private database or storage service for reliable serverless persistence.
+- On Vercel, configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for shared session-revocation checks. Admin login fails closed if this store is missing or unavailable. Local deployments store revoked-token hashes in ignored `data/revoked-tokens.json`.
+- Private directory contents, vault hashes, revoked-token hashes, and contact messages are stored in ignored files under `data/` for local deployments. They are intentionally excluded from Git; use a persistent private database or storage service for reliable serverless portfolio-data persistence.
 
 ---
 

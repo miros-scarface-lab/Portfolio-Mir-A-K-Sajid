@@ -17,6 +17,7 @@ const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const https = require('https');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -31,6 +32,7 @@ const PORTFOLIO_FILE = path.join(DATA_DIR, 'portfolio.json');
 const PRIVATE_DIRECTORY_FILE = path.join(DATA_DIR, 'private-directory.json');
 const MESSAGES_FILE = path.join(DATA_DIR, 'messages.json');
 const AUTH_FILE = path.join(DATA_DIR, 'auth.json');
+const REVOKED_TOKENS_FILE = path.join(DATA_DIR, 'revoked-tokens.json');
 
 const os = require('os');
 const TMP_DATA_DIR = path.join(os.tmpdir(), 'scarface_portfolio_data');
@@ -270,8 +272,118 @@ app.use('/api', createRateLimitMiddleware('api-global', 150, 60 * 1000, 'Too man
 
 // ============================================================================
 // ============================================================================
-// 5. Auth Middleware (Stateless HMAC Cryptographic Tokens + In-Memory Fallback)
+// 5. Auth Middleware (Stateless HMAC Tokens with Revocation Checks)
 // ============================================================================
+function getTokenRevocationMode() {
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (redisUrl || redisToken) {
+    if (!redisUrl || !redisToken) {
+      throw new Error('Both Upstash REST URL and token are required.');
+    }
+
+    const url = new URL(redisUrl);
+    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
+      throw new Error('Upstash REST URL must use HTTPS and must not contain credentials or query values.');
+    }
+    return { type: 'upstash', url };
+  }
+
+  if (process.env.VERCEL) {
+    throw new Error('Configure Upstash Redis for persistent token revocation on Vercel.');
+  }
+  return { type: 'local' };
+}
+
+function tokenRevocationKey(token) {
+  return `miros:auth:revoked:${crypto.createHash('sha256').update(token).digest('hex')}`;
+}
+
+function tokenExpiresAt(token) {
+  const parts = token.split('_');
+  if (parts.length !== 4 || parts[0] !== 'st') return 0;
+  const issuedAt = parseInt(parts[1], 36);
+  return Number.isFinite(issuedAt) ? issuedAt + SESSION_TTL_MS : 0;
+}
+
+function executeUpstashCommand(baseUrl, command) {
+  const requestUrl = new URL(baseUrl.href);
+  return new Promise((resolve, reject) => {
+    const request = https.request(requestUrl, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${process.env.UPSTASH_REDIS_REST_TOKEN}`,
+        'Content-Type': 'application/json'
+      },
+      timeout: 5000
+    }, response => {
+      let responseBody = '';
+      response.on('data', chunk => {
+        responseBody += chunk;
+        if (responseBody.length > 65536) {
+          request.destroy(new Error('Upstash response exceeded the size limit.'));
+        }
+      });
+      response.on('end', () => {
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          return reject(new Error(`Upstash returned HTTP ${response.statusCode}.`));
+        }
+
+        try {
+          const result = JSON.parse(responseBody);
+          if (!result || typeof result !== 'object' || result.error ||
+              !Object.prototype.hasOwnProperty.call(result, 'result')) {
+            return reject(new Error('Upstash returned an invalid revocation response.'));
+          }
+          resolve(result.result);
+        } catch (error) {
+          reject(new Error('Unable to parse Upstash revocation response.'));
+        }
+      });
+    });
+
+    request.on('timeout', () => request.destroy(new Error('Upstash request timed out.')));
+    request.on('error', reject);
+    request.end(JSON.stringify(command));
+  });
+}
+
+async function isTokenRevoked(token) {
+  const mode = getTokenRevocationMode();
+  const key = tokenRevocationKey(token);
+  if (mode.type === 'upstash') {
+    return Number(await executeUpstashCommand(mode.url, ['EXISTS', key])) > 0;
+  }
+
+  const revokedTokens = readJSON(REVOKED_TOKENS_FILE, {});
+  return Number.isFinite(revokedTokens[key]) && revokedTokens[key] > Date.now();
+}
+
+async function revokeToken(token) {
+  const expiresAt = tokenExpiresAt(token);
+  const remainingSeconds = Math.ceil((expiresAt - Date.now()) / 1000);
+  if (remainingSeconds <= 0) return;
+
+  const mode = getTokenRevocationMode();
+  const key = tokenRevocationKey(token);
+  if (mode.type === 'upstash') {
+    const result = await executeUpstashCommand(mode.url, ['SET', key, '1', 'EX', remainingSeconds]);
+    if (result !== 'OK') throw new Error('Upstash did not confirm token revocation.');
+    return;
+  }
+
+  const revokedTokens = readJSON(REVOKED_TOKENS_FILE, {});
+  revokedTokens[key] = expiresAt;
+  Object.keys(revokedTokens).forEach(revokedKey => {
+    if (!Number.isFinite(revokedTokens[revokedKey]) || revokedTokens[revokedKey] <= Date.now()) {
+      delete revokedTokens[revokedKey];
+    }
+  });
+  if (!writeJSON(REVOKED_TOKENS_FILE, revokedTokens)) {
+    throw new Error('Unable to persist the revoked-token list.');
+  }
+}
+
 function generateStatelessToken() {
   const store = initAuthStore();
   if (!store) return null;
@@ -296,7 +408,7 @@ function verifyStatelessToken(token) {
   const expectedSig = crypto.createHmac('sha256', secret).update(payload).digest('hex');
   if (sig !== expectedSig) return false;
   const time = parseInt(ts, 36);
-  if (isNaN(time) || Date.now() - time > 30 * 24 * 60 * 60 * 1000) return false;
+  if (!Number.isFinite(time) || time > Date.now() || Date.now() - time > SESSION_TTL_MS) return false;
   return true;
 }
 
@@ -332,8 +444,18 @@ function requireAdminAuth(req, res, next) {
 
   // 1. Check stateless cryptographic token or password token
   if (verifyStatelessToken(token)) {
-    req.adminSession = { authenticated: true, token, role: 'station-master' };
-    return next();
+    isTokenRevoked(token).then(revoked => {
+      if (revoked) {
+        SESSIONS.delete(token);
+        return res.status(401).json({ error: 'Unauthorized: Station Master token has been revoked' });
+      }
+      req.adminSession = { authenticated: true, token, role: 'station-master' };
+      next();
+    }).catch(error => {
+      console.error('[AUTH REVOCATION CHECK ERROR]', error.message);
+      res.status(503).json({ error: 'Admin session verification is temporarily unavailable.' });
+    });
+    return;
   }
 
   // 2. Check in-memory state
@@ -359,9 +481,15 @@ const loginLimiter = createRateLimitMiddleware(
   'Too many failed authorization attempts. Circuit locked for 15 minutes.'
 );
 
-app.post('/api/auth/login', loginLimiter, (req, res) => {
+app.post('/api/auth/login', loginLimiter, async (req, res) => {
   if (!hasConfiguredAdminPassword()) {
     return res.status(503).json({ error: 'Admin access is not configured. Set ADMIN_PASSWORD to a strong value of at least 12 characters.' });
+  }
+  try {
+    getTokenRevocationMode();
+  } catch (error) {
+    console.error('[AUTH REVOCATION CONFIG ERROR]', error.message);
+    return res.status(503).json({ error: 'Admin session revocation is not configured.' });
   }
 
   const { password } = req.body || {};
@@ -384,6 +512,12 @@ app.post('/api/auth/login', loginLimiter, (req, res) => {
   if (!token) {
     return res.status(503).json({ error: 'Admin token signing is not configured.' });
   }
+  try {
+    await isTokenRevoked(token);
+  } catch (error) {
+    console.error('[AUTH REVOCATION CHECK ERROR]', error.message);
+    return res.status(503).json({ error: 'Admin session verification is temporarily unavailable.' });
+  }
   const expiresAt = Date.now() + SESSION_TTL_MS;
   SESSIONS.set(token, {
     token,
@@ -400,7 +534,7 @@ app.post('/api/auth/login', loginLimiter, (req, res) => {
   });
 });
 
-app.get('/api/auth/verify', (req, res) => {
+app.get('/api/auth/verify', async (req, res) => {
   const authHeader = req.headers.authorization || req.headers['x-admin-token'] || req.headers['x-admin-key'];
   let token = null;
   if (authHeader) {
@@ -422,7 +556,16 @@ app.get('/api/auth/verify', (req, res) => {
   if (!token) return res.json({ authenticated: false });
 
   if (verifyStatelessToken(token)) {
-    return res.json({ authenticated: true, role: 'station-master', expiresAt: Date.now() + SESSION_TTL_MS });
+    try {
+      if (await isTokenRevoked(token)) {
+        SESSIONS.delete(token);
+        return res.json({ authenticated: false });
+      }
+      return res.json({ authenticated: true, role: 'station-master', expiresAt: tokenExpiresAt(token) });
+    } catch (error) {
+      console.error('[AUTH REVOCATION CHECK ERROR]', error.message);
+      return res.status(503).json({ authenticated: false, error: 'Admin session verification is temporarily unavailable.' });
+    }
   }
 
   const session = SESSIONS.get(token);
@@ -433,13 +576,23 @@ app.get('/api/auth/verify', (req, res) => {
   res.json({ authenticated: false });
 });
 
-app.post('/api/auth/logout', (req, res) => {
+app.post('/api/auth/logout', async (req, res) => {
   const authHeader = req.headers.authorization || req.headers['x-admin-token'];
   let token = null;
   if (authHeader) {
     token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : authHeader.trim();
   }
-  if (token) SESSIONS.delete(token);
+  if (token) {
+    if (verifyStatelessToken(token)) {
+      try {
+        await revokeToken(token);
+      } catch (error) {
+        console.error('[AUTH REVOCATION WRITE ERROR]', error.message);
+        return res.status(503).json({ error: 'Unable to revoke the admin session. Please try again.' });
+      }
+    }
+    SESSIONS.delete(token);
+  }
   res.json({ success: true, message: 'Logged out successfully' });
 });
 
