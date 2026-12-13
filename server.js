@@ -28,6 +28,7 @@ app.disable('x-powered-by');
 const DATA_DIR = path.join(__dirname, 'data');
 const UPLOADS_DIR = path.join(__dirname, 'assets', 'uploads');
 const PORTFOLIO_FILE = path.join(DATA_DIR, 'portfolio.json');
+const PRIVATE_DIRECTORY_FILE = path.join(DATA_DIR, 'private-directory.json');
 const MESSAGES_FILE = path.join(DATA_DIR, 'messages.json');
 const AUTH_FILE = path.join(DATA_DIR, 'auth.json');
 
@@ -120,22 +121,33 @@ function hashPassword(password, salt) {
   return crypto.pbkdf2Sync(password, salt, 100000, 64, 'sha512').toString('hex');
 }
 
+function hasConfiguredAdminPassword() {
+  return typeof process.env.ADMIN_PASSWORD === 'string' && process.env.ADMIN_PASSWORD.trim().length >= 12;
+}
+
 function initAuthStore() {
-  let authData = readJSON(AUTH_FILE, null);
-  if (!authData || !authData.masterHash || !authData.salt) {
-    const defaultPassword = process.env.ADMIN_PASSWORD || 'miros007009@369';
-    const salt = crypto.randomBytes(16).toString('hex');
-    const masterHash = hashPassword(defaultPassword, salt);
-    authData = {
-      salt,
-      masterHash,
-      updatedAt: new Date().toISOString(),
-      note: 'Master Station Console Credentials'
-    };
-    writeJSON(AUTH_FILE, authData);
-    console.log('[SECURITY] Initialized master authentication credentials store.');
+  const authData = readJSON(AUTH_FILE, null);
+  if (authData && authData.version === 2 && authData.masterHash && authData.salt) {
+    return authData;
   }
-  return authData;
+
+  if (!hasConfiguredAdminPassword()) {
+    console.warn('[SECURITY] Admin login is disabled. Configure ADMIN_PASSWORD with at least 12 characters.');
+    return null;
+  }
+
+  const salt = crypto.randomBytes(16).toString('hex');
+  const masterHash = hashPassword(process.env.ADMIN_PASSWORD.trim(), salt);
+  const newAuthData = {
+    version: 2,
+    salt,
+    masterHash,
+    updatedAt: new Date().toISOString(),
+    note: 'Master Station Console Credentials'
+  };
+  writeJSON(AUTH_FILE, newAuthData);
+  console.log('[SECURITY] Initialized master authentication credentials store.');
+  return newAuthData;
 }
 
 let authStore = initAuthStore();
@@ -262,7 +274,8 @@ app.use('/api', createRateLimitMiddleware('api-global', 150, 60 * 1000, 'Too man
 // ============================================================================
 function generateStatelessToken() {
   const store = initAuthStore();
-  const secret = store.salt || 'scarface_master_salt_2026';
+  if (!store) return null;
+  const secret = process.env.ADMIN_TOKEN_SECRET || process.env.ADMIN_PASSWORD || store.salt;
   const ts = Date.now().toString(36);
   const nonce = crypto.randomBytes(8).toString('hex');
   const payload = `${ts}_${nonce}`;
@@ -271,14 +284,15 @@ function generateStatelessToken() {
 }
 
 function verifyStatelessToken(token) {
-  if (!token || typeof token !== 'string') return false;
+  if (!token || typeof token !== 'string' || (!hasConfiguredAdminPassword() && !process.env.ADMIN_KEY)) return false;
   if (!token.startsWith('st_')) return false;
   const parts = token.split('_');
   if (parts.length !== 4) return false;
   const [_, ts, nonce, sig] = parts;
   const payload = `${ts}_${nonce}`;
   const store = initAuthStore();
-  const secret = store.salt || 'scarface_master_salt_2026';
+  if (!store) return false;
+  const secret = process.env.ADMIN_TOKEN_SECRET || process.env.ADMIN_PASSWORD || store.salt;
   const expectedSig = crypto.createHmac('sha256', secret).update(payload).digest('hex');
   if (sig !== expectedSig) return false;
   const time = parseInt(ts, 36);
@@ -287,6 +301,10 @@ function verifyStatelessToken(token) {
 }
 
 function requireAdminAuth(req, res, next) {
+  if (!hasConfiguredAdminPassword() && !process.env.ADMIN_KEY) {
+    return res.status(503).json({ error: 'Admin access is not configured. Set ADMIN_PASSWORD to enable it.' });
+  }
+
   const authHeader = req.headers.authorization || req.headers['x-admin-token'] || req.headers['x-admin-key'];
   let token = null;
 
@@ -342,12 +360,19 @@ const loginLimiter = createRateLimitMiddleware(
 );
 
 app.post('/api/auth/login', loginLimiter, (req, res) => {
+  if (!hasConfiguredAdminPassword()) {
+    return res.status(503).json({ error: 'Admin access is not configured. Set ADMIN_PASSWORD to a strong value of at least 12 characters.' });
+  }
+
   const { password } = req.body || {};
   if (!password || typeof password !== 'string') {
     return res.status(400).json({ error: 'Access code required' });
   }
 
   const store = initAuthStore();
+  if (!store) {
+    return res.status(503).json({ error: 'Admin access is not configured.' });
+  }
   const isValid = verifyPassword(password.trim(), store.salt, store.masterHash);
 
   if (!isValid) {
@@ -356,6 +381,9 @@ app.post('/api/auth/login', loginLimiter, (req, res) => {
 
   // Generate stateless HMAC cryptographic token that survives Vercel cold-starts
   const token = generateStatelessToken();
+  if (!token) {
+    return res.status(503).json({ error: 'Admin token signing is not configured.' });
+  }
   const expiresAt = Date.now() + SESSION_TTL_MS;
   SESSIONS.set(token, {
     token,
@@ -387,6 +415,10 @@ app.get('/api/auth/verify', (req, res) => {
     }
   }
 
+  if (!hasConfiguredAdminPassword()) {
+    return res.json({ authenticated: false });
+  }
+
   if (!token) return res.json({ authenticated: false });
 
   if (verifyStatelessToken(token)) {
@@ -416,11 +448,14 @@ app.post('/api/auth/change-password', requireAdminAuth, (req, res) => {
   if (!currentPassword || !newPassword) {
     return res.status(400).json({ error: 'Current and new password required' });
   }
-  if (typeof newPassword !== 'string' || newPassword.length < 6) {
-    return res.status(400).json({ error: 'New password must be at least 6 characters long' });
+  if (typeof newPassword !== 'string' || newPassword.trim().length < 12) {
+    return res.status(400).json({ error: 'New password must be at least 12 characters long' });
   }
 
   authStore = initAuthStore();
+  if (!authStore) {
+    return res.status(503).json({ error: 'Admin access is not configured.' });
+  }
   const isValid = verifyPassword(currentPassword.trim(), authStore.salt, authStore.masterHash);
   if (!isValid) {
     return res.status(401).json({ error: 'Current master access code is incorrect' });
@@ -429,6 +464,7 @@ app.post('/api/auth/change-password', requireAdminAuth, (req, res) => {
   const salt = crypto.randomBytes(16).toString('hex');
   const masterHash = hashPassword(newPassword.trim(), salt);
   authStore = {
+    version: 2,
     salt,
     masterHash,
     updatedAt: new Date().toISOString(),
@@ -443,18 +479,17 @@ app.post('/api/auth/change-password', requireAdminAuth, (req, res) => {
 // 7. Portfolio Data Endpoints (With Sensitive Data Masking)
 // ============================================================================
 
-// Public GET: Mask directory password so visitors never inspect it
+// Public portfolio responses exclude the protected directory entirely.
 app.get('/api/portfolio', (req, res) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
   const data = readJSON(PORTFOLIO_FILE, {});
   const safeData = JSON.parse(JSON.stringify(data));
-
-  if (safeData.personalDirectory) {
-    const hasPwd = Boolean(safeData.personalDirectory.password && safeData.personalDirectory.password.trim() !== '');
-    delete safeData.personalDirectory.password;
-    safeData.personalDirectory.isProtected = hasPwd;
+  delete safeData.personalDirectory;
+  if (safeData.settings?.companion) {
+    delete safeData.settings.companion.password;
+    delete safeData.settings.companion.apiKeyEnc;
   }
 
   res.json(safeData);
@@ -469,28 +504,35 @@ const handlePortfolioUpdate = (req, res) => {
 
   const existingData = readJSON(PORTFOLIO_FILE, {});
   const mergedData = { ...existingData, ...updatedData };
+  const updatedDirectory = updatedData.personalDirectory;
+  delete mergedData.personalDirectory;
 
   // Deep merge sub-sections safely
-  ['settings', 'profile', 'personalDirectory', 'hsc'].forEach(section => {
+  ['settings', 'profile', 'hsc'].forEach(section => {
     if (updatedData[section] && typeof updatedData[section] === 'object') {
       mergedData[section] = { ...(existingData[section] || {}), ...updatedData[section] };
     }
   });
+  if (mergedData.settings?.companion) {
+    delete mergedData.settings.companion.password;
+    delete mergedData.settings.companion.apiKeyEnc;
+  }
 
-  // Protect vault password: if client omitted it or sent empty string, keep existing password
-  if (existingData.personalDirectory?.password && (!updatedData.personalDirectory || !updatedData.personalDirectory.password)) {
-    if (!mergedData.personalDirectory) mergedData.personalDirectory = {};
-    mergedData.personalDirectory.password = existingData.personalDirectory.password;
+  if (updatedDirectory && typeof updatedDirectory === 'object') {
+    const storedDirectory = readJSON(PRIVATE_DIRECTORY_FILE, { folders: [], files: [] });
+    const directoryUpdate = { ...updatedDirectory };
+    delete directoryUpdate.password;
+    delete directoryUpdate.passwordHash;
+    delete directoryUpdate.passwordSalt;
+    const mergedDirectory = { ...storedDirectory, ...directoryUpdate };
+    if (!writeJSON(PRIVATE_DIRECTORY_FILE, mergedDirectory)) {
+      return res.status(500).json({ error: 'Failed to write private directory storage' });
+    }
   }
 
   const success = writeJSON(PORTFOLIO_FILE, mergedData);
   if (success) {
-    // Return sanitized copy in response
     const safeData = JSON.parse(JSON.stringify(mergedData));
-    if (safeData.personalDirectory) {
-      delete safeData.personalDirectory.password;
-      safeData.personalDirectory.isProtected = true;
-    }
     res.json({ success: true, message: 'Portfolio blueprint saved successfully', data: safeData });
   } else {
     res.status(500).json({ error: 'Failed to write portfolio storage file' });
@@ -511,26 +553,54 @@ const vaultLimiter = createRateLimitMiddleware(
   'Too many passcode attempts. Vault locked for 10 minutes.'
 );
 
-// Server-side verification so password is never exposed client-side
+function safeDirectoryData(directory) {
+  const safeDirectory = JSON.parse(JSON.stringify(directory || { folders: [], files: [] }));
+  delete safeDirectory.password;
+  delete safeDirectory.passwordHash;
+  delete safeDirectory.passwordSalt;
+  return safeDirectory;
+}
+
+function isVaultPasswordValid(candidate, directory) {
+  if (directory.passwordHash && directory.passwordSalt) {
+    return verifyPassword(candidate, directory.passwordSalt, directory.passwordHash);
+  }
+
+  const configuredPassword = process.env.VAULT_PASSWORD;
+  if (typeof configuredPassword !== 'string' || configuredPassword.trim().length < 12) return false;
+  const candidateBuffer = Buffer.from(candidate);
+  const configuredBuffer = Buffer.from(configuredPassword.trim());
+  return candidateBuffer.length === configuredBuffer.length &&
+    crypto.timingSafeEqual(candidateBuffer, configuredBuffer);
+}
+
+app.get('/api/vault/data', requireAdminAuth, (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const directory = readJSON(PRIVATE_DIRECTORY_FILE, { folders: [], files: [] });
+  res.json({ directory: safeDirectoryData(directory) });
+});
+
+// Verify the passcode before releasing protected directory contents.
 app.post('/api/vault/verify', vaultLimiter, (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const { password } = req.body || {};
   if (typeof password !== 'string') {
     return res.status(400).json({ error: 'Passcode required' });
   }
 
-  const data = readJSON(PORTFOLIO_FILE, {});
-  const storedPassword = (data.personalDirectory?.password || 'miros007009@369').toString();
-
-  const candBuf = Buffer.from(password.trim());
-  const actualBuf = Buffer.from(storedPassword.trim());
-
-  let matches = false;
-  if (candBuf.length === actualBuf.length) {
-    matches = crypto.timingSafeEqual(candBuf, actualBuf);
+  const directory = readJSON(PRIVATE_DIRECTORY_FILE, { folders: [], files: [] });
+  const hasStoredPassword = Boolean(directory.passwordHash && directory.passwordSalt);
+  const hasConfiguredPassword = typeof process.env.VAULT_PASSWORD === 'string' && process.env.VAULT_PASSWORD.trim().length >= 12;
+  if (!hasStoredPassword && !hasConfiguredPassword) {
+    return res.status(503).json({ success: false, error: 'Vault access is not configured.' });
   }
 
-  if (matches) {
-    res.json({ success: true, message: 'Vault passcode accepted' });
+  if (isVaultPasswordValid(password.trim(), directory)) {
+    res.json({
+      success: true,
+      message: 'Vault passcode accepted',
+      directory: safeDirectoryData(directory)
+    });
   } else {
     res.status(401).json({ success: false, error: 'Incorrect directory passcode' });
   }
@@ -539,14 +609,18 @@ app.post('/api/vault/verify', vaultLimiter, (req, res) => {
 // Admin-only update vault password
 app.post('/api/vault/password', requireAdminAuth, (req, res) => {
   const { newPassword } = req.body || {};
-  if (!newPassword || typeof newPassword !== 'string' || newPassword.trim().length < 3) {
-    return res.status(400).json({ error: 'Vault passcode must be at least 3 characters' });
+  if (!newPassword || typeof newPassword !== 'string' || newPassword.trim().length < 12) {
+    return res.status(400).json({ error: 'Vault passcode must be at least 12 characters' });
   }
 
-  const data = readJSON(PORTFOLIO_FILE, {});
-  if (!data.personalDirectory) data.personalDirectory = { folders: [], files: [] };
-  data.personalDirectory.password = newPassword.trim();
-  writeJSON(PORTFOLIO_FILE, data);
+  const directory = readJSON(PRIVATE_DIRECTORY_FILE, { folders: [], files: [] });
+  const passwordSalt = crypto.randomBytes(16).toString('hex');
+  directory.passwordSalt = passwordSalt;
+  directory.passwordHash = hashPassword(newPassword.trim(), passwordSalt);
+  delete directory.password;
+  if (!writeJSON(PRIVATE_DIRECTORY_FILE, directory)) {
+    return res.status(500).json({ error: 'Failed to write private directory storage' });
+  }
 
   res.json({ success: true, message: 'Directory passcode updated' });
 });
@@ -1094,6 +1168,10 @@ app.use('/assets', express.static(path.join(__dirname, 'assets'), {
     }
   }
 }));
+
+app.use('/data', (req, res) => {
+  return res.sendStatus(404);
+});
 
 app.use(express.static(__dirname, {
   maxAge: '1h',

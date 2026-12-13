@@ -315,80 +315,6 @@ const DEFAULT_FALLBACK_PORTFOLIO = {
       ]
     }
   },
-  personalDirectory: {
-    password: "miros007009@369",
-    title: "Mir's Personal Drive & Filesystem",
-    description: "Curated engineering notes, textbooks, research papers, and lab archives hosted on Google Drive.",
-    folders: [
-      { id: "f-1", name: "OS & Compilers", icon: "⚙️" },
-      { id: "f-2", name: "Textbooks & Cheatsheets", icon: "📚" },
-      { id: "f-3", name: "Distributed Systems", icon: "🌐" },
-      { id: "f-4", name: "Competitive Programming", icon: "⚡" },
-      { id: "f-5", name: "Resumes & Certifications", icon: "🏆" }
-    ],
-    files: [
-      {
-        id: "file-1",
-        name: "VintageOS_32Bit_Kernel_Architecture.pdf",
-        folder: "OS & Compilers",
-        size: "4.8 MB",
-        type: "pdf",
-        driveUrl: "https://drive.google.com/file/d/example_vintage_os/view",
-        updated: "2026-10",
-        desc: "Protected-mode x86 microkernel design specification and syscall ABI documentation."
-      },
-      {
-        id: "file-2",
-        name: "Compilers_Bytecode_VM_Specification.pdf",
-        folder: "OS & Compilers",
-        size: "8.2 MB",
-        type: "pdf",
-        driveUrl: "https://drive.google.com/file/d/example_compiler_vm/view",
-        updated: "2026-09",
-        desc: "Grammar AST definitions, constant folding passes, and register-based VM opcode spec."
-      },
-      {
-        id: "file-3",
-        name: "Raft_Consensus_Distributed_Store.zip",
-        folder: "Distributed Systems",
-        size: "15.4 MB",
-        type: "zip",
-        driveUrl: "https://drive.google.com/file/d/example_raft_kv/view",
-        updated: "2026-08",
-        desc: "Source code archive, cluster docker-compose configurations, and benchmark outputs."
-      },
-      {
-        id: "file-4",
-        name: "DSA_Advanced_Algorithms_Cheatsheet.cpp",
-        folder: "Competitive Programming",
-        size: "85 KB",
-        type: "code",
-        driveUrl: "https://drive.google.com/file/d/example_dsa_code/view",
-        updated: "2026-10",
-        desc: "Graph algorithms (Tarjan, Dijkstra), Segment Tree with Lazy Propagation, and DSU templates."
-      },
-      {
-        id: "file-5",
-        name: "Operating_Systems_Three_Easy_Pieces_Notes.pdf",
-        folder: "Textbooks & Cheatsheets",
-        size: "11.1 MB",
-        type: "pdf",
-        driveUrl: "https://drive.google.com/file/d/example_ostep_notes/view",
-        updated: "2026-07",
-        desc: "Summary of virtualization, concurrency primitives (semaphores, mutexes), and persistence."
-      },
-      {
-        id: "file-6",
-        name: "Mir_A_K_Sajid_Official_CSE_Resume.pdf",
-        folder: "Resumes & Certifications",
-        size: "240 KB",
-        type: "pdf",
-        driveUrl: "https://drive.google.com/file/d/example_mir_resume/view",
-        updated: "2026-10",
-        desc: "Updated resume for Software Engineering internships and research opportunities."
-      }
-    ]
-  }
 };
 
 /**
@@ -937,6 +863,13 @@ function initBgmPlayer() {
 /**
  * Load Portfolio Data from REST API with LocalStorage sync
  */
+function stripPrivateDirectory(data) {
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    delete data.personalDirectory;
+  }
+  return data;
+}
+
 async function loadPortfolioData() {
   let loadedData = null;
 
@@ -947,7 +880,7 @@ async function loadPortfolioData() {
     if (!response.ok) {
       throw new Error(`Portfolio API returned ${response.status}`);
     }
-    loadedData = await response.json();
+    loadedData = stripPrivateDirectory(await response.json());
     localStorage.setItem('cse_portfolio_data', JSON.stringify(loadedData));
   } catch (err) {
     console.warn('Portfolio API unavailable; trying cached/static data:', err);
@@ -957,7 +890,8 @@ async function loadPortfolioData() {
     const cached = localStorage.getItem('cse_portfolio_data');
     if (cached) {
       try {
-        loadedData = JSON.parse(cached);
+        loadedData = stripPrivateDirectory(JSON.parse(cached));
+        localStorage.setItem('cse_portfolio_data', JSON.stringify(loadedData));
       } catch (err) {
         console.warn('Cached portfolio data is invalid:', err);
       }
@@ -967,7 +901,9 @@ async function loadPortfolioData() {
   if (!loadedData) {
     try {
       const staticResponse = await fetch('data/portfolio.json' + cacheBust, { cache: 'no-store' });
-      if (staticResponse.ok) loadedData = await staticResponse.json();
+      if (staticResponse.ok) {
+        loadedData = stripPrivateDirectory(await staticResponse.json());
+      }
       else console.warn(`Static portfolio data returned ${staticResponse.status}`);
     } catch (err) {
       console.warn('Static portfolio data is unavailable:', err);
@@ -977,6 +913,7 @@ async function loadPortfolioData() {
   if (!loadedData || Object.keys(loadedData).length === 0) {
     loadedData = DEFAULT_FALLBACK_PORTFOLIO;
   }
+  loadedData = stripPrivateDirectory(loadedData);
 
   window.PortfolioState.data = loadedData;
   if (Array.isArray(loadedData.settings?.audio?.tracks)) {
@@ -2025,9 +1962,10 @@ function initPersonalVault() {
 
   let activeVaultFolder = 'ALL';
   let searchQuery = '';
+  let vaultUnlocked = false;
 
   function isUnlocked() {
-    return sessionStorage.getItem('cse_vault_unlocked') === 'true';
+    return vaultUnlocked && Boolean(window.PortfolioState.data?.personalDirectory);
   }
 
   function openVault() {
@@ -2061,7 +1999,8 @@ function initPersonalVault() {
   }
 
   function relockVault() {
-    sessionStorage.removeItem('cse_vault_unlocked');
+    vaultUnlocked = false;
+    if (window.PortfolioState.data) delete window.PortfolioState.data.personalDirectory;
     closeVault();
     vintageSound.playMechanicalClick(900);
     alert('🔒 Personal Directory has been locked securely.');
@@ -2111,7 +2050,8 @@ function initPersonalVault() {
         const data = await res.json();
 
         if (res.ok && data.success) {
-          sessionStorage.setItem('cse_vault_unlocked', 'true');
+          window.PortfolioState.data.personalDirectory = data.directory;
+          vaultUnlocked = true;
           vintageSound.playBell();
           if (pwdFeedback) {
             pwdFeedback.textContent = '✔ Access Authorized! Decrypting filesystem index...';
@@ -2133,19 +2073,10 @@ function initPersonalVault() {
           }
         }
       } catch (err) {
-        // Fallback for offline usage
-        const localData = JSON.parse(localStorage.getItem('cse_portfolio_data') || '{}');
-        const fallbackPwd = (localData.personalDirectory?.password || 'miros007009@369').toString();
-        if (entered === fallbackPwd) {
-          sessionStorage.setItem('cse_vault_unlocked', 'true');
-          vintageSound.playBell();
-          openDirectory();
-        } else {
-          vintageSound.playMechanicalClick(400, 0.05);
-          if (pwdFeedback) {
-            pwdFeedback.textContent = '❌ Access Denied: Incorrect passcode.';
-            pwdFeedback.style.color = 'var(--accent-rust)';
-          }
+        vintageSound.playMechanicalClick(400, 0.05);
+        if (pwdFeedback) {
+          pwdFeedback.textContent = '❌ The vault could not verify your passcode. Please try again when the server is available.';
+          pwdFeedback.style.color = 'var(--accent-rust)';
         }
       }
     });
@@ -2201,7 +2132,6 @@ function initPersonalVault() {
 
       if (!window.PortfolioState.data.personalDirectory) {
         window.PortfolioState.data.personalDirectory = {
-          password: 'miros007009@369',
           folders: [],
           files: []
         };

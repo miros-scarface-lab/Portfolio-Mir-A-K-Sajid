@@ -15,16 +15,16 @@
 - **Acoustic Jukebox (Genshin Impact Style BGM)**:
   - Atmospheric acoustic soundtrack deck with audio visualizer, playlist catalog, interactive track picker, volume controls, and track looping.
 
-- **Encrypted Personal Directory & Cloud Filesystem**:
-  - Password-protected vault modal (`default: miros007009@369`) organizing cloud files and resources hosted on Google Drive, GitHub, and remote storage into an interactive filesystem view.
+- **Passphrase-Protected Personal Directory & Cloud Filesystem**:
+  - Passphrase-protected vault modal organizing cloud files and resources hosted on Google Drive, GitHub, and remote storage into an interactive filesystem view.
 
 - **Private Station Master Admin Desk**:
-  - Hidden URL-only admin console (`/admin.html` or `/admin`) secured with PIN authentication (`miros007009@369`).
+  - Hidden URL-only admin console (`/admin.html` or `/admin`) secured with a configurable strong password.
   - Live CRUD controls: profile details, profile picture & background image uploader, projects, competencies, coursework, soundtrack tracks, personal directory files, and contact dispatch messages.
 
 - **Fast & Lightweight Architecture**:
   - Pure Vanilla JavaScript, HTML5, and CSS with zero heavy UI framework overhead.
-  - Node.js & Express REST API backend with file-backed JSON persistence (`data/portfolio.json` & `data/messages.json`).
+  - Node.js & Express REST API backend with public portfolio data and private runtime data stored separately.
 
 ---
 
@@ -35,6 +35,8 @@
 - [npm](https://www.npmjs.com/)
 
 ### Installation & Launch
+
+Set `ADMIN_PASSWORD` to a unique, strong value of at least 12 characters before starting the server. Admin login remains disabled without it.
 
 ```bash
 # Clone the repository
@@ -66,7 +68,10 @@ Portfolio data is stored in JSON files for local use. Serverless deployments suc
 The Admin Desk is intentionally concealed from public navigation and can only be accessed via direct URL:
 
 - **URL**: `http://localhost:3000/admin.html` (or `http://localhost:3000/admin`)
-- **Default PIN**: `miros007009@369` (configurable via `ADMIN_PASSWORD` environment variable)
+- Configure `ADMIN_PASSWORD` to a unique, strong value of at least 12 characters before starting the server or deploying. Admin login is disabled when it is not configured.
+- Configure `VAULT_PASSWORD` to unlock the public directory before it has a passphrase set through the admin panel. Use a unique value of at least 12 characters.
+- Set `ADMIN_TOKEN_SECRET` to a separate, long random value for stable admin sessions across serverless instances. If unset, `ADMIN_PASSWORD` is used for token signing.
+- Private directory contents, vault hashes, and contact messages are stored in ignored files under `data/` for local deployments. They are intentionally excluded from Git; use a persistent private database or storage service for reliable serverless persistence.
 
 ---
 
@@ -79,8 +84,9 @@ pORTFILO/
 │   ├── images/         # Vintage illustrations, backgrounds, and avatars
 │   └── uploads/        # Uploaded custom backgrounds & portraits
 ├── data/
-│   ├── portfolio.json  # Primary database (Profile, Projects, Skills, Directory, etc.)
-│   └── messages.json   # Dispatch inquiries inbox
+│   ├── portfolio.json  # Public profile, projects, skills, coursework, and settings
+│   ├── private-directory.json # Ignored private vault contents and password hash
+│   └── messages.json   # Ignored private dispatch inquiries
 ├── about.html          # Station Master biography & systems engineering backstory
 ├── academics.html      # Coursework, academic timeline & publications
 ├── admin.html          # Authenticated Station Master management console

@@ -68,6 +68,11 @@ window.AdminPanel = {
         if (data && data.authenticated) {
           this.isUnlocked = true;
           sessionStorage.setItem('cse_admin_unlocked', 'true');
+          try {
+            await this.loadVaultData();
+          } catch (error) {
+            console.error('Unable to load private directory data:', error);
+          }
           this.showWorkspace();
           this.refreshAllTabs();
           return;
@@ -84,6 +89,17 @@ window.AdminPanel = {
     sessionStorage.removeItem('cse_admin_unlocked');
     localStorage.removeItem('cse_admin_token');
     this.showLockScreen();
+  },
+
+  async loadVaultData() {
+    const response = await this.authFetch('/api/vault/data');
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.directory) {
+      throw new Error(result.error || `Vault data request failed (${response.status})`);
+    }
+    if (window.PortfolioState && window.PortfolioState.data) {
+      window.PortfolioState.data.personalDirectory = result.directory;
+    }
   },
 
   showWorkspace() {
@@ -199,7 +215,12 @@ window.AdminPanel = {
           feedback.textContent = '✔ Access Authorized! Loading console...';
           feedback.style.color = 'var(--accent-patina)';
         }
-        setTimeout(() => {
+        setTimeout(async () => {
+          try {
+            await this.loadVaultData();
+          } catch (error) {
+            console.error('Unable to load private directory data:', error);
+          }
           this.showWorkspace();
           this.refreshAllTabs();
         }, 300);
@@ -1225,6 +1246,11 @@ window.AdminPanel = {
     if (!confirm('Reset all portfolio entries to standard CSE template? All local edits will be replaced.')) return;
     localStorage.removeItem('cse_portfolio_data');
     await window.loadPortfolioData();
+    try {
+      await this.loadVaultData();
+    } catch (error) {
+      console.error('Unable to reload private directory data:', error);
+    }
     this.refreshAllTabs();
     alert('✔ Reset to factory CSE template complete.');
   },
@@ -1717,9 +1743,9 @@ window.AdminPanel = {
         if (!input) return;
 
         const newPwd = input.value.trim();
-        if (newPwd.length < 3) {
+        if (newPwd.length < 12) {
           if (feedback) {
-            feedback.textContent = '❌ Passcode must be at least 3 characters.';
+            feedback.textContent = '❌ Passcode must be at least 12 characters.';
             feedback.style.color = 'var(--accent-rust)';
           }
           return;
@@ -1766,7 +1792,7 @@ window.AdminPanel = {
 
         if (!window.PortfolioState.data) window.PortfolioState.data = {};
         if (!window.PortfolioState.data.personalDirectory) {
-          window.PortfolioState.data.personalDirectory = { password: 'miros007009@369', folders: [], files: [] };
+          window.PortfolioState.data.personalDirectory = { folders: [], files: [] };
         }
 
         const pDir = window.PortfolioState.data.personalDirectory;
@@ -1804,15 +1830,10 @@ window.AdminPanel = {
 
   initVaultManager() {
     const data = window.PortfolioState.data?.personalDirectory || {};
-    const pwdInput = document.getElementById('adminVaultPasswordInput');
     const folderList = document.getElementById('adminDriveFolderDatalist');
     const tableBody = document.getElementById('adminDriveTableBody');
     const totalBadge = document.getElementById('adminDriveTotalBadge');
     const countPill = document.getElementById('adminVaultCount');
-
-    if (pwdInput && data.password !== undefined) {
-      pwdInput.value = data.password;
-    }
 
     const folders = data.folders || [];
     if (folderList) {
@@ -1914,9 +1935,9 @@ window.AdminPanel = {
           return;
         }
 
-        if (newPwd.length < 6) {
+        if (newPwd.length < 12) {
           if (feedback) {
-            feedback.textContent = '❌ New passcode must be at least 6 characters.';
+            feedback.textContent = '❌ New passcode must be at least 12 characters.';
             feedback.style.color = 'var(--accent-rust)';
           }
           return;
@@ -1967,9 +1988,9 @@ window.AdminPanel = {
         if (!input) return;
 
         const newPwd = input.value.trim();
-        if (newPwd.length < 3) {
+        if (newPwd.length < 12) {
           if (feedback) {
-            feedback.textContent = '❌ Vault passcode must be at least 3 characters.';
+            feedback.textContent = '❌ Vault passcode must be at least 12 characters.';
             feedback.style.color = 'var(--accent-rust)';
           }
           return;
